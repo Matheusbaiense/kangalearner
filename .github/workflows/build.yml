@@ -8,7 +8,10 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pinned (not ubuntu-latest): GitHub moved ubuntu-latest to ubuntu-26.04, which
+    # @playwright/test ^1.60.0 doesn't support yet ("Playwright does not support
+    # chromium on ubuntu26.04-x64"), breaking the Playwright install step on every run.
+    runs-on: ubuntu-24.04
     env:
       # Placeholders so `next build` succeeds without repo secrets. Override in GitHub → Settings → Secrets and variables → Actions → Variables if needed.
       NEXT_PUBLIC_SUPABASE_URL: https://ci-build-placeholder.supabase.co
