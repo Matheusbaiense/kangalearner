@@ -9,14 +9,15 @@
 **Escopo:** web Next.js, mobile Expo, Supabase, Vercel, GitHub Actions  
 **Regra:** não quebrar funcionalidades existentes. Sem rewrite. Cada PR pequeno, testável, revertível.
 
-### Estado da execução — 2026-08-17 (este worktree)
+### Estado da execução — 2026-08-19 (este worktree)
 
-Código das fases 1.1–1.3 (SQL 031–033), **1.4/1.5 (034, não aplicada)**, 2.1–2.4, 3.1, **3.3 (blog RSC)**, 3.4 (`lucide-react` optimizePackageImports), 3.9 (admin search debounce), 4.1–4.2 (sync visível), 4.3 (envelope nas rotas de app; health/ping/stripe webhook de fora), 4.5 (admin stats degraded + dashboard/account fail-loud), **4.6 (logger JSON + x-request-id)**, 5.1 (demote premium) e 8.2 (`gen:questions-json`) está no tree. Keepalive YAML já lê `secrets.SUPABASE_ANON_KEY` (o secret em si é Fase 0.7).
+Código das fases 1–6 e 8 está em `main` (até PR #214). Turnstile + `/monitoring` em prod; CAPTCHA **ON**. Staging `kangalearner-staging` (`zlsaerfsrfyxpbpxorwo`): **001–034 aplicadas**, smoke RLS **7/7 PASS**. SQL 031–034 **ainda não em prod**. Keepalive YAML já lê `secrets.SUPABASE_ANON_KEY`. Backup `workflow_dispatch` em `main` verde (PR #198, [run 32182233334](https://github.com/Matheusbaiense/kangalearner/actions/runs/32182233334)). MFA TOTP **Enabled** no dashboard Auth.
 
 **Ainda não feito aqui:**
-- Fase 0 (secrets, Pro, staging, HIBP, Sentry DSN) — o Claude/Chrome faz nos dashboards; conferência em [QA-FASE0-VERIFY.md](QA-FASE0-VERIFY.md). **Não marcar aceite sem evidência.**
-- Aplicar 031–034 em staging, smoke, depois prod
-- Fase 3.2 JSON-by-state, 5 MFA, 6 E2E, 7 DRY
+- Fase 0 restante: restore drill 0.1e (throwaway DB), Pro+PITR+HIBP (HIBP é Pro-only no Free). Sentry: DSN ok; client flush + `GET /api/sentry-test` → 500. Aceite 0.5 só com os dois eventos visíveis no dashboard.
+- Preview Vercel: URL/anon de staging feitas; falta `SUPABASE_SERVICE_ROLE_KEY` de Preview (dono). **Não** aplicar 031–034 em prod até 0.1e.
+- Fase 6.2/6.3: specs existem; correm com `E2E_STAGING_*` contra staging. CI sem credenciais faz skip. Delete de conta **não** corre nos fixtures.
+- Fase 7 fat pages (ARCH-01 account, ARCH-02 PracticeClient) — depois do launch estável
 
 ---
 
@@ -87,7 +88,7 @@ Nada disto é “vibe coding”. Sem isto, backup YAML e Sentry no repo são tea
 
 ### Aceite
 
-- [ ] Um run verde no Actions  
+- [x] Um run verde no Actions  
 - [ ] Um restore que devolve `profiles` e `question_attempts` no staging  
 - [ ] RPO declarado: 24h (dump)  
 - [ ] RTO declarado: 4h (alvo inicial)  
@@ -122,15 +123,15 @@ Nada disto é “vibe coding”. Sem isto, backup YAML e Sentry no repo são tea
 
 ### Subtarefas
 
-1. Criar projeto Supabase **staging** (pode ser free).
-2. `supabase db push` / aplicar migrations 001–030 **lá primeiro**.
-3. Preview da Vercel: env `NEXT_PUBLIC_SUPABASE_*` e `SUPABASE_SERVICE_ROLE_KEY` de staging.
+1. Criar projeto Supabase **staging** (pode ser free). **Feito:** `kangalearner-staging`, ref `zlsaerfsrfyxpbpxorwo`.
+2. Aplicar migrations 001–034 **lá primeiro**. **Feito** 2026-08-18 (`list_migrations` 34/34). 013/027 foram corrigidas no repo para greenfield; **não reaplicar** essas duas em prod.
+3. Preview da Vercel: env `NEXT_PUBLIC_SUPABASE_*` de staging **feitas** (Claude 2026-08-19, Preview only). `SUPABASE_SERVICE_ROLE_KEY` de Preview **ainda falta** (dono cola).
 4. Nunca mais aplicar migration em prod sem passar por staging.
 5. Antes de qualquer DDL em prod: backup 0.1 verde.
 
 ### Aceite
 
-- [ ] URL staging documentada em `.env.example` (nomes, não valores)  
+- [x] URL staging documentada em `.env.example` (nomes, não valores)  
 - [ ] Login/practice/dashboard smoke no staging  
 
 ## 0.4 Auth dashboard — PWD-01, SEC-02, SEC-07, VULN-13
@@ -179,6 +180,8 @@ Nada disto é “vibe coding”. Sem isto, backup YAML e Sentry no repo são tea
 
 - [ ] Um evento de browser e um de server visíveis  
 - [ ] Alerta configurado  
+
+**Estado 2026-08-19:** DSN Production recriado (95 chars). Client `captureException` + `flush() true` no site live. Falta: (1) dono login no Sentry para ver o evento; (2) `GET /api/sentry-test` uma vez (rota temporária, 3/h/IP) para o evento server; depois apagar a rota.  
 
 ## 0.6 Stripe — só se billing for ligado — SEC-13
 
@@ -589,8 +592,8 @@ Documentar: health = liveness; ping = readiness DB + secret. Sem mudança obriga
 **Esforço:** M  
 **Dono:** dashboard + código
 
-1. Ativar MFA no projeto Auth.
-2. `assertAdminRole` / `requireAdminPage`: se `aal !== "aal2"` e role é admin/super_admin → redirect para enroll MFA.
+1. Ativar MFA no projeto Auth. **Feito** (Claude 2026-08-19): TOTP Enabled em prod; já vinha ligado.
+2. `assertAdminRole` / `requireAdminPage`: se `aal !== "aal2"` e role é admin/super_admin → redirect para enroll MFA. **Código em `main`.**
 3. Não exigir MFA de `free`/`premium` no P0.
 
 ## 5.4 Cookies / XSS — SEC-05, VULN-08, SEC-08
@@ -639,15 +642,20 @@ Mocks: Supabase client + Stripe `constructEvent`.
 **Esforço:** M  
 **Onde:** staging, users de teste, **nunca** prod.
 
-1. Signup (ou magic link de fixture) → cookie → `/dashboard` 200.
+1. Login fixture `smoke-a@` → cookie → `/dashboard`. Skip no CI se `E2E_STAGING_*` ausente. **Nunca** `kangalearner.com.au` nem ref `olgogtaeifyxwzencilo`.
 2. Logout → `/dashboard` redirect login.
-3. Admin API 403 com user free (já há 401 unauthenticated no smoke).
-4. Account delete no staging (user descartável).
+3. Admin API 403 com user free (`smoke-a@`). Não usar `smoke-b@` neste teste.
+4. Account delete: só user descartável extra. **Não** apagar `smoke-a` / `smoke-b`.
 
 ## 6.3 RLS tests — opcional mas alto valor
 
 **Esforço:** M  
-Dois JWTs no staging: A não SELECT attempts de B; A não PATCH stats (pós-031). Pode ser script `tsx` + fetch REST, não precisa pgTAP no dia 1.
+Dois JWTs no staging: A não SELECT attempts de B; A não PATCH stats (pós-031). Script `pnpm rls:staging` (`tsx` + fetch REST). Skip sem `E2E_STAGING_EMAIL`/`PASSWORD`. Peer: `E2E_STAGING_PEER_*` (smoke-b@). Recusa prod e URL CI placeholder. Vitest cobre interpretadores + fetch mock. **Não** apagar fixtures.
+
+### Aceite (código)
+
+- [x] Helpers + vitest (2026-08-18)
+- [ ] Run live contra staging com smoke-a@ + smoke-b@ (credenciais locais)
 
 ## 6.4 CI extras
 
