@@ -1,5 +1,7 @@
 version: 2
 updates:
+  # One entry for the whole pnpm workspace: per-package directories open PRs
+  # that cannot update the root lockfile, so they always fail CI.
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -11,42 +13,18 @@ updates:
     labels:
       - "dependencies"
       - "security"
-
-  - package-ecosystem: "npm"
-    directory: "/apps/web"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:10"
-      timezone: "Australia/Perth"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "security"
-
-  - package-ecosystem: "npm"
-    directory: "/apps/mobile"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:20"
-      timezone: "Australia/Perth"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "security"
-
-  - package-ecosystem: "npm"
-    directory: "/packages/core"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "09:30"
-      timezone: "Australia/Perth"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "security"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Majors are migrations (Expo SDK, Next, TypeScript, ESLint): do by hand.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Versions dictated by the Expo SDK.
+      - dependency-name: "react-native*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@react-native*"
+        update-types: ["version-update:semver-minor"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

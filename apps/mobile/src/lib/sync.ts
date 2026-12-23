@@ -57,7 +57,7 @@ export async function syncLocalProgress(
     const rows = mockItems.map((item) => buildMockRow(userId, item));
 
     const { error } = await supabase.from("mock_sessions").upsert(rows, {
-      onConflict: "id",
+      onConflict: "user_id,client_id",
       ignoreDuplicates: true
     });
     if (error) throw error;

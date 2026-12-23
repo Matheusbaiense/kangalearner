@@ -68,7 +68,7 @@ export function isMockPassed(score: number, total: number): boolean {
 }
 
 export type MockRow = {
-  id?: string;
+  client_id?: string;
   user_id: string;
   country: typeof SUPPORTED_COUNTRY;
   state: MockSessionRecord["state"];
@@ -86,8 +86,8 @@ export type MockRow = {
 export function buildMockRow(userId: string, item: MockItem): MockRow {
   const p = item.payload;
   return {
-    // Only forward a client id when it is a real UUID, otherwise let the DB mint one.
-    ...(isUuid(p.id) ? { id: p.id } : {}),
+    // The DB mints `id`; the local UUID is only the re-sync dedupe key.
+    ...(isUuid(p.id) ? { client_id: p.id } : {}),
     user_id: userId,
     country: SUPPORTED_COUNTRY,
     state: p.state,
