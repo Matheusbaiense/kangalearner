@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/pageMetadata";
 import { bankCountsFor, bankTotalFor } from "@/lib/stateBankCounts";
 import { STATE_TEST_INFO } from "@/lib/stateTestInfo";
 import { HubClient } from "./HubClient";
@@ -21,7 +22,8 @@ export const metadata: Metadata = {
     title: "Australian Learner Practice Tests by State",
     description: DESCRIPTION,
     url: `${BASE}/learner-test`,
-    type: "website"
+    type: "website",
+    images: OG_IMAGES
   }
 };
 

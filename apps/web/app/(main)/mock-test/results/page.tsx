@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { computeReadiness, WA_PASS_THRESHOLD } from "@kanga/core";
+import { computeReadiness, getMockFormat, getStateProfile, mockMinCorrect } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { Icons } from "@/components/icons";
@@ -27,9 +27,9 @@ const RESULT_MSG = {
     es: "¡Felicidades! Pasaste el simulacro."
   },
   fail: {
-    en: "Keep practising, you need 80% to pass. Review wrong answers below.",
-    pt: "Continue praticando, você precisa de 80% para passar. Revise as respostas erradas abaixo.",
-    es: "Sigue practicando, necesitas 80% para aprobar. Revisa las respuestas incorrectas abajo."
+    en: "Keep practising, you need {required} to pass. Review wrong answers below.",
+    pt: "Continue praticando, você precisa de {required} para passar. Revise as respostas erradas abaixo.",
+    es: "Sigue practicando, necesitas {required} para aprobar. Revisa las respuestas incorrectas abajo."
   }
 };
 
@@ -81,8 +81,10 @@ export default function MockTestResultsPage() {
     const total = rows.length;
     const score = rows.filter((r) => r.ok).length;
     const pct = total > 0 ? Math.round((score / total) * 100) : 0;
-    const pass = total > 0 ? score / total >= WA_PASS_THRESHOLD : false;
-    return { rows, total, score, pct, pass };
+    const format = getMockFormat(session.cfg.state, session.cfg.licenceType);
+    const required = mockMinCorrect(format, total);
+    const pass = total > 0 && score >= required;
+    return { rows, total, score, pct, pass, format, required };
   }, [session, QUESTIONS, questionsLoading]);
 
   /* Award guest XP + append to the local mock history, once per completed
@@ -155,7 +157,8 @@ export default function MockTestResultsPage() {
       })),
       recentMocks: [{ score: scored.score, total: scored.total }],
       questionBankSize: bank.length,
-      answeredUnique
+      answeredUnique,
+      mockFormat: scored.format
     });
   }, [session, scored, QUESTIONS]);
 
@@ -288,11 +291,22 @@ export default function MockTestResultsPage() {
               ) : (
                 <Icons.error width={18} height={18} aria-hidden style={{ color: "var(--red)" }} />
               )}
-              {scored.pass ? RESULT_MSG.pass[lang] : RESULT_MSG.fail[lang]}
+              {scored.pass
+                ? RESULT_MSG.pass[lang]
+                : RESULT_MSG.fail[lang].replace("{required}", `${scored.required}/${scored.total}`)}
             </p>
+            {session.cfg.licenceType !== "motorcycle" &&
+              getStateProfile(session.cfg.state).sectioned && (
+                <p className="mock-meta" style={{ fontSize: ".8rem", opacity: 0.8 }}>
+                  {s.learnSectionedNote}
+                </p>
+              )}
 
             <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-              <Link href="/practice" className="dash-cta">
+              <Link
+                href={scored.score < scored.total ? "/practice?mode=wrong" : "/practice"}
+                className="dash-cta"
+              >
                 {CONTINUE[lang]}
               </Link>
               <Link href="/mock-test" className="btn btn-ghost-light">
@@ -316,7 +330,6 @@ export default function MockTestResultsPage() {
                 <div style={{ display: "grid", gap: 12 }}>
                   {scored.rows
                     .filter((r) => !r.ok)
-                    .slice(0, 10)
                     .map((r) => (
                       <div
                         key={r.qid}

@@ -80,6 +80,8 @@ export {
   type StateProfile
 } from "./data/stateProfiles";
 
+export { DEFAULT_MOCK_FORMAT, getMockFormat, mockMinCorrect, type MockFormat } from "./mockFormat";
+
 export {
   computeReadiness,
   LOW_COVERAGE_THRESHOLD,

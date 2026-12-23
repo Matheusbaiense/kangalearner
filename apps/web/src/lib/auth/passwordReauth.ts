@@ -1,13 +1,23 @@
+import { captchaAuthOptions } from "./turnstile";
+
+const MAX_CAPTCHA_TOKEN_LENGTH = 2048;
 const MAX_PASSWORD_LENGTH = 256;
 const MIN_NEW_PASSWORD_LENGTH = 8;
 
-export type ReauthFailure = { ok: false; code: "reauth_required" };
+export type ReauthFailure = { ok: false; code: "reauth_required" | "captcha_failed" };
 export type ReauthResult = { ok: true } | ReauthFailure;
 
 export type PasswordSignIn = (creds: {
   email: string;
   password: string;
+  options: { captchaToken?: string };
 }) => Promise<{ error: unknown }>;
+
+/** Turnstile token from the form; GoTrue does the actual verification. */
+export function parseCaptchaToken(body: unknown): string {
+  const value = (body as { captchaToken?: unknown } | null)?.captchaToken;
+  return typeof value === "string" && value.length <= MAX_CAPTCHA_TOKEN_LENGTH ? value : "";
+}
 
 export function parseReauthPassword(body: unknown): string | null {
   if (!body || typeof body !== "object") return null;
@@ -20,6 +30,7 @@ export function parseReauthPassword(body: unknown): string | null {
 export async function verifyCurrentPassword(input: {
   email: string | null | undefined;
   password: string | null;
+  captchaToken: string;
   signInWithPassword: PasswordSignIn;
 }): Promise<ReauthResult> {
   if (!input.email || !input.password) {
@@ -27,8 +38,12 @@ export async function verifyCurrentPassword(input: {
   }
   const { error } = await input.signInWithPassword({
     email: input.email,
-    password: input.password
+    password: input.password,
+    options: captchaAuthOptions(input.captchaToken)
   });
+  if ((error as { code?: unknown } | null)?.code === "captcha_failed") {
+    return { ok: false, code: "captcha_failed" };
+  }
   if (error) return { ok: false, code: "reauth_required" };
   return { ok: true };
 }

@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   applyXp,
+  countStreak,
+  isoToday,
   levelFromXp,
   xpToNextLevel,
   normaliseForToday,
@@ -95,6 +97,12 @@ describe("normaliseForToday", () => {
     expect(now.streakDays).toBe(2);
   });
 
+  it("ends the streak on read once a full day was missed", () => {
+    const stored = applyXp(EMPTY_PROGRESS, 10, "2026-06-01");
+    expect(normaliseForToday(stored, "2026-06-02").streakDays).toBe(1);
+    expect(normaliseForToday(stored, "2026-06-03").streakDays).toBe(0);
+  });
+
   it("leaves todayXp intact on the same day", () => {
     const stored: GameProgress = {
       totalXp: 80,
@@ -104,5 +112,21 @@ describe("normaliseForToday", () => {
       todayDate: "2026-06-02"
     };
     expect(normaliseForToday(stored, "2026-06-02").todayXp).toBe(30);
+  });
+});
+
+describe("isoToday", () => {
+  it("uses the local calendar day, early morning and late night", () => {
+    expect(isoToday(new Date(2026, 5, 2, 0, 30))).toBe("2026-06-02");
+    expect(isoToday(new Date(2026, 5, 2, 23, 30))).toBe("2026-06-02");
+  });
+});
+
+describe("countStreak", () => {
+  it("counts back from today, or from yesterday while today is empty", () => {
+    const days = new Set(["2026-05-30", "2026-05-31", "2026-06-01"]);
+    expect(countStreak(days, "2026-06-01")).toBe(3);
+    expect(countStreak(days, "2026-06-02")).toBe(3);
+    expect(countStreak(days, "2026-06-03")).toBe(0);
   });
 });

@@ -7,6 +7,8 @@
  * Pure, deterministic functions + a thin localStorage wrapper. No React here.
  */
 
+import { SK } from "@/lib/storageKeys";
+
 export const XP_PER_CORRECT = 10;
 export const XP_PER_MOCK_PASS = 100;
 export const XP_PER_MOCK_COMPLETE = 30;
@@ -42,10 +44,29 @@ export const EMPTY_PROGRESS: GameProgress = {
   todayDate: null
 };
 
-const STORAGE_KEY = "kl-game-progress-v1";
+const STORAGE_KEY = SK.gameProgress;
 
+/** The learner's local calendar day (not UTC: that flips mid-morning in Australia). */
 export function isoToday(d: Date = new Date()): string {
-  return d.toISOString().slice(0, 10);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function shiftDayKey(dayKey: string, deltaDays: number): string {
+  const date = new Date(`${dayKey}T00:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + deltaDays);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Consecutive active days ending today, or yesterday while today is still empty. */
+export function countStreak(activeDays: ReadonlySet<string>, today: string): number {
+  let day = activeDays.has(today) ? today : shiftDayKey(today, -1);
+  let streak = 0;
+  while (activeDays.has(day)) {
+    streak++;
+    day = shiftDayKey(day, -1);
+  }
+  return streak;
 }
 
 function daysBetween(a: string, b: string): number {
@@ -79,7 +100,8 @@ export function applyXp(prev: GameProgress, xp: number, today: string = isoToday
     streakDays = 1;
   } else {
     const gap = daysBetween(prev.lastActivityDate, today);
-    if (gap === 0) streakDays = prev.streakDays || 1;
+    // gap < 0: the clock moved back (travelled west), so still the same streak day
+    if (gap <= 0) streakDays = prev.streakDays || 1;
     else if (gap === 1) streakDays = prev.streakDays + 1;
     else streakDays = 1;
   }
@@ -95,10 +117,11 @@ export function applyXp(prev: GameProgress, xp: number, today: string = isoToday
   };
 }
 
-/** Normalise a loaded state so `todayXp` is 0 when the stored day isn't today. */
+/** Normalise a loaded state: `todayXp` is 0 on a new day, and a missed day ends the streak. */
 export function normaliseForToday(p: GameProgress, today: string = isoToday()): GameProgress {
   if (p.todayDate === today) return p;
-  return { ...p, todayXp: 0, todayDate: today };
+  const isBroken = p.lastActivityDate !== null && daysBetween(p.lastActivityDate, today) > 1;
+  return { ...p, streakDays: isBroken ? 0 : p.streakDays, todayXp: 0, todayDate: today };
 }
 
 export function readProgress(): GameProgress {

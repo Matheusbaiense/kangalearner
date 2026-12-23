@@ -1,6 +1,11 @@
 export const SK = {
   answered: "kl-answered",
   saved: "kl-saved",
+  // saves/unsaves ainda não confirmados pelo servidor
+  savedPending: "kl-saved-pending",
+  // id do usuário dono do progresso local (ausente = visitante)
+  progressOwner: "kl-progress-owner",
+  gameProgress: "kl-game-progress-v1",
   stateV2: "kl-state-v2",
   lang: "kl-lang",
   stateLegacy: "kl-state",

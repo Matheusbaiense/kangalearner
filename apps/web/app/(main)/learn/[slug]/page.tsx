@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/pageMetadata";
 import { applyStateTokens, getStateProfile } from "@kanga/core";
 import { findTopic, LEARN_TOPICS } from "@/lib/learnTopics";
 import { TopicPageClient } from "./TopicPageClient";
@@ -34,7 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: `${title}, Australian Learner Test Guide`,
       description: `${summary.slice(0, 155)}`,
-      url: `https://kangalearner.com.au/learn/${slug}`
+      url: `https://kangalearner.com.au/learn/${slug}`,
+      images: OG_IMAGES
     }
   };
 }

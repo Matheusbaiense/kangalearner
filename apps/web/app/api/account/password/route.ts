@@ -1,6 +1,10 @@
 import { type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/api/envelope";
-import { parsePasswordChangeBody, verifyCurrentPassword } from "@/lib/auth/passwordReauth";
+import {
+  parseCaptchaToken,
+  parsePasswordChangeBody,
+  verifyCurrentPassword
+} from "@/lib/auth/passwordReauth";
 import { log, logContext } from "@/lib/log";
 import { rateLimit } from "@/lib/rateLimit";
 import { createRouteHandlerClient } from "@/lib/supabase/routeClient";
@@ -39,9 +43,10 @@ export async function PATCH(request: NextRequest) {
   const reauth = await verifyCurrentPassword({
     email: user.email,
     password: parsed.currentPassword,
+    captchaToken: parseCaptchaToken(body),
     signInWithPassword: (creds) => supabase.auth.signInWithPassword(creds)
   });
-  if (!reauth.ok) return apiError("reauth_required", 403);
+  if (!reauth.ok) return apiError(reauth.code, 403);
 
   const { error } = await supabase.auth.updateUser({ password: parsed.newPassword });
   if (error) {

@@ -83,7 +83,8 @@ export async function POST(request: NextRequest) {
     .from("question_attempts")
     .insert(buildAttemptInsertRow(user.id, payload, attemptId));
 
-  if (error) {
+  // 23505: this attempt already arrived (retry or bulk sync), so it is saved.
+  if (error && error.code !== "23505") {
     log("error", "attempts.insert_failed", {
       ...logContext(request, { userId: user.id, action: "insert" }),
       code: error.code

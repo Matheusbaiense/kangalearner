@@ -4,14 +4,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { fisherYatesSlice } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
+import { EXAM_SECONDS, remainingExamSeconds } from "@/lib/mock/examTimer";
 import { firstUnansweredIndex } from "@/lib/mock/firstUnansweredIndex";
 import { safeParseJson } from "@/lib/safeParseJson";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useLang } from "@/contexts/LangContext";
 import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
-
-const EXAM_SECONDS = 45 * 60; // 45 minutes
 
 type Cap = Record<string, string>;
 
@@ -78,7 +77,6 @@ export default function MockTestSessionPage() {
   const [reveal, setReveal] = useState(false);
   const [timeLeft, setTimeLeft] = useState(EXAM_SECONDS);
   const [timeExpired, setTimeExpired] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seekKeyRef = useRef<string | null>(null);
   const router = useRouter();
   const { uiLang: lang, isBilingual: bilingual, s } = useLang();
@@ -180,22 +178,18 @@ export default function MockTestSessionPage() {
 
   /* ── Countdown timer (exam mode only) ── */
   const examActive = cfg?.mode === "exam" && !!session && !session.completedAtIso;
+  const startedAtIso = session?.startedAtIso;
   useEffect(() => {
-    if (!examActive) return;
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current!);
-          setTimeExpired(true);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
+    if (!examActive || !startedAtIso) return;
+    const tick = () => {
+      const left = remainingExamSeconds(startedAtIso);
+      setTimeLeft(left);
+      if (left === 0) setTimeExpired(true);
     };
-  }, [examActive]);
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [examActive, startedAtIso]);
 
   /* Auto-submit when time expires */
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  parseCaptchaToken,
   parsePasswordChangeBody,
   parseReauthPassword,
   verifyCurrentPassword
@@ -22,12 +23,18 @@ describe("verifyCurrentPassword", () => {
   it("fails closed without email or password", async () => {
     const signIn = vi.fn();
     await expect(
-      verifyCurrentPassword({ email: null, password: "x", signInWithPassword: signIn })
+      verifyCurrentPassword({
+        email: null,
+        password: "x",
+        captchaToken: "",
+        signInWithPassword: signIn
+      })
     ).resolves.toEqual({ ok: false, code: "reauth_required" });
     await expect(
       verifyCurrentPassword({
         email: "a@b.co",
         password: null,
+        captchaToken: "",
         signInWithPassword: signIn
       })
     ).resolves.toEqual({ ok: false, code: "reauth_required" });
@@ -40,10 +47,15 @@ describe("verifyCurrentPassword", () => {
       verifyCurrentPassword({
         email: "a@b.co",
         password: "wrong",
+        captchaToken: "tok",
         signInWithPassword: signIn
       })
     ).resolves.toEqual({ ok: false, code: "reauth_required" });
-    expect(signIn).toHaveBeenCalledWith({ email: "a@b.co", password: "wrong" });
+    expect(signIn).toHaveBeenCalledWith({
+      email: "a@b.co",
+      password: "wrong",
+      options: { captchaToken: "tok" }
+    });
   });
 
   it("succeeds when sign-in has no error", async () => {
@@ -52,9 +64,30 @@ describe("verifyCurrentPassword", () => {
       verifyCurrentPassword({
         email: "a@b.co",
         password: "correct-horse",
+        captchaToken: "tok",
         signInWithPassword: signIn
       })
     ).resolves.toEqual({ ok: true });
+  });
+
+  it("reports a captcha failure separately from a wrong password", async () => {
+    await expect(
+      verifyCurrentPassword({
+        email: "a@b.co",
+        password: "correct-horse",
+        captchaToken: "",
+        signInWithPassword: async () => ({ error: { code: "captcha_failed" } })
+      })
+    ).resolves.toEqual({ ok: false, code: "captcha_failed" });
+  });
+});
+
+describe("parseCaptchaToken", () => {
+  it("accepts only reasonably sized strings", () => {
+    expect(parseCaptchaToken({ captchaToken: "tok" })).toBe("tok");
+    expect(parseCaptchaToken(null)).toBe("");
+    expect(parseCaptchaToken({ captchaToken: 1 })).toBe("");
+    expect(parseCaptchaToken({ captchaToken: "x".repeat(2049) })).toBe("");
   });
 });
 

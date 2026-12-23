@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/pageMetadata";
 import { PUBLISHED_BLOG_POSTS } from "@/lib/blogPosts";
 import { toBlogPostCard } from "@/lib/blogIndex";
 import { BlogPageClient } from "./BlogPageClient";
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
     title: "KangaLearner Blog",
     description:
       "Guides for newcomers learning to drive in Australia, based on official state government sources.",
-    url: "https://kangalearner.com.au/blog"
+    url: "https://kangalearner.com.au/blog",
+    images: OG_IMAGES
   }
 };
 

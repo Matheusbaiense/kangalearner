@@ -11,11 +11,13 @@ export type SubscriptionRole = "premium" | "free";
 
 export type StripeWebhookStore = {
   insertLedger(eventId: string, eventType: string): Promise<{ error: { code?: string } | null }>;
-  findRoleByCustomer(customerId: string): Promise<string | null | undefined>;
+  findRoleByCustomer(
+    customerId: string
+  ): Promise<{ role: string | null | undefined; error: { code?: string } | null }>;
   updateRole(
     customerId: string,
     role: SubscriptionRole
-  ): Promise<{ error: { code?: string } | null }>;
+  ): Promise<{ updated: number; error: { code?: string } | null }>;
   deleteLedger(eventId: string): Promise<{ error: { code?: string } | null }>;
 };
 
@@ -55,13 +57,18 @@ export async function applyStripeSubscriptionEvent(input: {
   const newRole = mapSubscriptionRole(input.eventType, input.subscriptionStatus);
   if (!newRole) return { kind: "received" };
 
-  const role = await input.store.findRoleByCustomer(input.customerId);
+  // Any failure below drops the ledger row so Stripe's retry is processed.
+  const { role, error: roleError } = await input.store.findRoleByCustomer(input.customerId);
+  if (roleError) {
+    await input.store.deleteLedger(input.eventId);
+    return { kind: "error", status: 500, code: "db_error" };
+  }
   if (role === "admin" || role === "super_admin") {
     return { kind: "received" };
   }
 
-  const { error: updateError } = await input.store.updateRole(input.customerId, newRole);
-  if (updateError) {
+  const { updated, error: updateError } = await input.store.updateRole(input.customerId, newRole);
+  if (updateError || updated === 0) {
     await input.store.deleteLedger(input.eventId);
     return { kind: "error", status: 500, code: "db_error" };
   }

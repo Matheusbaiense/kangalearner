@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { SUPPORTED_COUNTRY } from "@kanga/core";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { authCookieOptions } from "@/lib/supabase/authCookieOptions";
@@ -21,10 +21,11 @@ async function sendWelcomeEmail(
       subject: welcomeEmailSubject(),
       html: welcomeEmailHtml({ name })
     });
-    await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("profiles")
       .update({ welcome_sent_at: new Date().toISOString() })
       .eq("id", userId);
+    if (error) throw error;
   } catch {
     log("error", "auth.callback.welcome_email_failed", {
       ...logContext(request, { userId, action: "welcome_email" })
@@ -149,14 +150,12 @@ export async function GET(request: NextRequest) {
   }
 
   if (profile && !profile.welcome_sent_at && user.email) {
-    void sendWelcomeEmail(
-      request,
-      user.id,
-      user.email,
+    const email = user.email;
+    const name =
       (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
-        (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
-        undefined
-    );
+      (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
+      undefined;
+    after(() => sendWelcomeEmail(request, user.id, email, name));
   }
 
   return response;

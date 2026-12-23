@@ -8,7 +8,9 @@ import {
 function memoryStore(opts?: {
   insertError?: { code?: string } | null;
   role?: string | null;
+  roleError?: { code?: string } | null;
   updateError?: { code?: string } | null;
+  updated?: number;
 }): StripeWebhookStore & { updates: string[]; ledgerDeleted: string[] } {
   const updates: string[] = [];
   const ledgerDeleted: string[] = [];
@@ -16,10 +18,10 @@ function memoryStore(opts?: {
     updates,
     ledgerDeleted,
     insertLedger: async () => ({ error: opts?.insertError ?? null }),
-    findRoleByCustomer: async () => opts?.role,
+    findRoleByCustomer: async () => ({ role: opts?.role, error: opts?.roleError ?? null }),
     updateRole: async (_customerId, role) => {
       updates.push(role);
-      return { error: opts?.updateError ?? null };
+      return { updated: opts?.updated ?? 1, error: opts?.updateError ?? null };
     },
     deleteLedger: async (eventId) => {
       ledgerDeleted.push(eventId);
@@ -80,6 +82,33 @@ describe("applyStripeSubscriptionEvent", () => {
     });
     expect(result).toEqual({ kind: "error", status: 500, code: "db_error" });
     expect(store.ledgerDeleted).toEqual(["evt_3"]);
+  });
+
+  it("lets Stripe retry when no profile matches the customer", async () => {
+    const store = memoryStore({ updated: 0 });
+    const result = await applyStripeSubscriptionEvent({
+      eventId: "evt_6",
+      eventType: "customer.subscription.updated",
+      customerId: "cus_1",
+      subscriptionStatus: "active",
+      store
+    });
+    expect(result).toEqual({ kind: "error", status: 500, code: "db_error" });
+    expect(store.ledgerDeleted).toEqual(["evt_6"]);
+  });
+
+  it("never updates the role when the role lookup fails", async () => {
+    const store = memoryStore({ roleError: { code: "57014" } });
+    const result = await applyStripeSubscriptionEvent({
+      eventId: "evt_7",
+      eventType: "customer.subscription.deleted",
+      customerId: "cus_1",
+      subscriptionStatus: "canceled",
+      store
+    });
+    expect(result).toEqual({ kind: "error", status: 500, code: "db_error" });
+    expect(store.updates).toEqual([]);
+    expect(store.ledgerDeleted).toEqual(["evt_7"]);
   });
 
   it("rejects a missing customer", async () => {
