@@ -1,6 +1,10 @@
 import { type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/api/envelope";
-import { deleteAccountWithReauth, type AccountDeleteStore } from "@/lib/auth/deleteAccount";
+import {
+  deleteAccountWithReauth,
+  sessionSignInTime,
+  type AccountDeleteStore
+} from "@/lib/auth/deleteAccount";
 import { parseCaptchaToken, parseReauthPassword } from "@/lib/auth/passwordReauth";
 import { log, logContext } from "@/lib/log";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -126,13 +130,15 @@ export async function DELETE(request: NextRequest) {
     return apiError("invalid_json", 400);
   }
 
+  const { data: claims } = await supabase.auth.getClaims();
+
   const result = await deleteAccountWithReauth({
     userId: user.id,
     email: user.email,
     password: parseReauthPassword(body),
     captchaToken: parseCaptchaToken(body),
     identities: user.identities,
-    lastSignInAt: user.last_sign_in_at,
+    sessionSignedInAt: sessionSignInTime(claims?.claims.amr),
     confirmation: (body as { confirmation?: unknown } | null)?.confirmation,
     hasPassword: async () => {
       const { data, error } = await supabaseAdmin.rpc("user_has_password", {

@@ -11,6 +11,18 @@ export function isOauthOnly(identities: Identities): boolean {
   return !!identities?.length && identities.every((i) => i.provider !== "email");
 }
 
+/**
+ * When THIS session signed in, from the verified token's `amr` claim.
+ * Not `user.last_sign_in_at` (any device) nor `iat` (moves on refresh).
+ */
+export function sessionSignInTime(amr: unknown): string | null {
+  if (!Array.isArray(amr)) return null;
+  const seconds = amr
+    .map((entry) => (entry as { timestamp?: unknown } | null)?.timestamp)
+    .filter((t): t is number => Number.isFinite(t));
+  return seconds.length ? new Date(Math.max(...seconds) * 1000).toISOString() : null;
+}
+
 export type ProfileSnapshot = {
   display_name: string | null;
   name: string | null;
@@ -84,7 +96,7 @@ export async function deleteAccountWithReauth(input: {
   password: string | null;
   captchaToken: string;
   identities: Identities;
-  lastSignInAt: string | null | undefined;
+  sessionSignedInAt: string | null | undefined;
   confirmation: unknown;
   /** Null when the lookup failed. */
   hasPassword: () => Promise<boolean | null>;
@@ -100,7 +112,7 @@ export async function deleteAccountWithReauth(input: {
         return { ok: false, code: "confirmation_required" };
       }
       // An unparseable date gives NaN, which fails the comparison.
-      const age = Date.now() - Date.parse(input.lastSignInAt ?? "");
+      const age = Date.now() - Date.parse(input.sessionSignedInAt ?? "");
       if (!(age < RECENT_SIGN_IN_MS)) return { ok: false, code: "recent_login_required" };
       return performAccountDelete(input.userId, input.store);
     }

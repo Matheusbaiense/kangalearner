@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   deleteAccountWithReauth,
   performAccountDelete,
-  type AccountDeleteStore
+  type AccountDeleteStore,
+  sessionSignInTime
 } from "./deleteAccount";
 
 function memoryStore(initial?: { deletedAt?: string | null }): AccountDeleteStore & {
@@ -44,7 +45,7 @@ const passwordUser = {
   email: "ada@example.com",
   captchaToken: "tok",
   identities: [{ provider: "email" }, { provider: "google" }],
-  lastSignInAt: new Date().toISOString(),
+  sessionSignedInAt: new Date().toISOString(),
   confirmation: "DELETE",
   hasPassword: async (): Promise<boolean | null> => true
 };
@@ -67,8 +68,8 @@ describe("deleteAccountWithReauth for OAuth-only users", () => {
   });
 
   it.each([
-    ["stale sign-in", { lastSignInAt: stale }, "recent_login_required"],
-    ["unknown sign-in", { lastSignInAt: null }, "recent_login_required"],
+    ["stale sign-in", { sessionSignedInAt: stale }, "recent_login_required"],
+    ["unknown sign-in", { sessionSignedInAt: null }, "recent_login_required"],
     ["no confirmation", { confirmation: undefined }, "confirmation_required"],
     ["password without email identity", { hasPassword: async () => true }, "reauth_required"],
     ["failed password lookup", { hasPassword: async () => null }, "delete_failed"],
@@ -141,5 +142,15 @@ describe("deleteAccountWithReauth", () => {
     const result = await performAccountDelete("user-1", store);
     expect(result).toEqual({ ok: false, code: "already_deleted" });
     expect(store.authDeleted).toEqual([]);
+  });
+});
+
+describe("sessionSignInTime", () => {
+  it("uses the newest amr timestamp and fails closed without one", () => {
+    expect(sessionSignInTime([{ timestamp: 10 }, { timestamp: 20 }])).toBe(
+      new Date(20_000).toISOString()
+    );
+    expect(sessionSignInTime(undefined)).toBeNull();
+    expect(sessionSignInTime(["pwd"])).toBeNull();
   });
 });

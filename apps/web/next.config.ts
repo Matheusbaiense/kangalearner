@@ -41,12 +41,6 @@ const nextConfig: NextConfig = {
     // Canonical auth paths live under /auth/* (INFRA-8). These replace the
     // legacy one-line redirect pages under app/{login,signup,...}/page.tsx.
     return [
-      {
-        source: "/:path*",
-        has: [{ type: "host", value: "www.kangalearner.com.au" }],
-        destination: "https://kangalearner.com.au/:path*",
-        permanent: true
-      },
       { source: "/login", destination: "/auth/login", permanent: true },
       { source: "/signup", destination: "/auth/signup", permanent: true },
       { source: "/forgot-password", destination: "/auth/forgot-password", permanent: true },
