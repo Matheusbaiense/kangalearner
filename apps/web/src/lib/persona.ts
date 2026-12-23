@@ -6,12 +6,7 @@ import type { UiLang } from "@/lib/i18n";
  * when available, mirrored to `user_settings.persona` for logged-in users.
  */
 export type Persona =
-  | "first-learner"
-  | "overseas-licence"
-  | "hpt"
-  | "pda"
-  | "supervisor"
-  | "tourist";
+  "first-learner" | "overseas-licence" | "hpt" | "pda" | "supervisor" | "tourist";
 
 export const PERSONAS: readonly Persona[] = [
   "first-learner",

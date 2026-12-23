@@ -183,19 +183,19 @@ describe("mock pass threshold (24/30)", () => {
     expect(failRow.passed).toBe(false);
   });
 
-  it("forwards a real UUID id but drops a non-UUID local id", () => {
+  it("sends a UUID as client_id, never as the DB id", () => {
     const withUuid = buildMockRow("user-1", {
       type: "mock_session",
       id: "m1",
       payload: mockSession({ id: "11111111-1111-4111-8111-111111111111" })
     } as MockItem);
-    expect(withUuid.id).toBe("11111111-1111-4111-8111-111111111111");
+    expect(withUuid.client_id).toBe("11111111-1111-4111-8111-111111111111");
 
     const withLocalId = buildMockRow("user-1", {
       type: "mock_session",
       id: "m2",
       payload: mockSession({ id: "local-123" })
     } as MockItem);
-    expect(withLocalId.id).toBeUndefined();
+    expect(withLocalId.client_id).toBeUndefined();
   });
 });

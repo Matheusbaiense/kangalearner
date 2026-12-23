@@ -1,9 +1,7 @@
 import { assertNotProductionTarget, type StagingLogin } from "./stagingAuth";
 
 export type RlsCheckName =
-  | "patch_stats_blocked"
-  | "attempts_only_own"
-  | "cannot_read_peer_attempts";
+  "patch_stats_blocked" | "attempts_only_own" | "cannot_read_peer_attempts";
 
 export type RlsCheckResult = {
   name: RlsCheckName;
