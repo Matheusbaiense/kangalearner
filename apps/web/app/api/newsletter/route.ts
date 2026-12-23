@@ -1,4 +1,4 @@
-import { type NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/api/envelope";
 import { log, logContext } from "@/lib/log";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
       return apiError("subscribe_failed", 500);
     }
 
-    void (async () => {
+    after(async () => {
       try {
         await resend.emails.send({
           from: FROM_ADDRESS,
@@ -63,12 +63,12 @@ export async function POST(req: NextRequest) {
           subject: newsletterConfirmSubject(),
           html: newsletterConfirmHtml()
         });
-      } catch (err) {
+      } catch {
         log("error", "newsletter.confirm_email_failed", {
           ...logContext(req, { action: "send_email" })
         });
       }
-    })();
+    });
 
     return apiOk();
   } catch {

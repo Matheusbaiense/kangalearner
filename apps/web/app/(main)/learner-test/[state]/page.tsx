@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/pageMetadata";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { bankCategoryLabelsFor, bankCountsFor } from "@/lib/stateBankCounts";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: info.metaTitle,
     description,
     alternates: { canonical: url },
-    openGraph: { title: info.metaTitle, description, url, type: "website" }
+    openGraph: { title: info.metaTitle, description, url, type: "website", images: OG_IMAGES }
   };
 }
 

@@ -21,6 +21,11 @@ function getClient(): Resend {
 
 export const resend = {
   emails: {
-    send: (...args: Parameters<Resend["emails"]["send"]>) => getClient().emails.send(...args)
+    /** Resend reports failures as `{ error }` without throwing; throw so callers can't miss it. */
+    send: async (...args: Parameters<Resend["emails"]["send"]>) => {
+      const result = await getClient().emails.send(...args);
+      if (result.error) throw new Error(`resend: ${result.error.name}`);
+      return result;
+    }
   }
 };

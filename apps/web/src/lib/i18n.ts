@@ -181,7 +181,8 @@ export const t = {
     howStep1Title: "Study by topic",
     howStep1DescCard: "19 road rule topics, signs, speed limits, give way, alcohol laws and more.",
     howStep2Title: "Take a mock test",
-    howStep2DescCard: "30 questions, 45 minutes. Same format as your state's real learner test.",
+    howStep2DescCard:
+      "45 minutes, with the same number of questions and pass mark as your state's car test.",
     howStep3Title: "Track your progress",
     howStep3DescCard: "See which topics need more practice. Sign up free to save your results.",
     testimonialBetaLabel: "Stories from our early community",
@@ -321,6 +322,7 @@ export const t = {
     accountSaveProfile: "Save profile",
     accountSaving: "Saving…",
     accountProfileSaved: "Profile saved.",
+    accountProfileSaveFailed: "Could not save profile. Please try again.",
     accountPreferencesSub: "State, language, timezone and display settings.",
     accountState: "State",
     accountStateHint: "Saved as your default state across the app.",
@@ -334,11 +336,13 @@ export const t = {
     accountThemeHint: "Choose light, dark, or follow your system setting.",
     accountSavePreferences: "Save preferences",
     accountPreferencesSaved: "Preferences saved.",
+    accountPreferencesSaveFailed: "Could not save preferences. Please try again.",
     accountSignInRequired: "You need to be signed in.",
     accountSecuritySub: "Update your password. You must enter the current one first.",
     accountCurrentPassword: "Current password",
     accountCurrentPasswordPlaceholder: "Your current password",
     accountReauthRequired: "Enter your current password to continue.",
+    accountCaptchaFailed: "Could not verify you are human. Please try again.",
     accountPasswordChangeFailed: "Could not change password. Please try again.",
     accountOauthPasswordHint: "Signed in with Google? Create a password first via",
     accountNewPassword: "New password",
@@ -355,6 +359,9 @@ export const t = {
     accountDeleteDesc:
       "This will permanently delete your account and all progress data. This action cannot be undone.",
     accountDeletePasswordLabel: "Confirm with your current password",
+    accountDeleteTypeLabel: "Type {word} to confirm",
+    accountDeleteRecentLogin:
+      "For your security, sign out, sign in again, then delete your account within 10 minutes.",
     accountDeleteBtn: "Delete account",
     accountDeleting: "Deleting…",
     accountDeleteConfirm:
@@ -535,9 +542,9 @@ export const t = {
     "readiness.level.almost": "Almost ready",
     "readiness.level.ready": "Ready",
     "readiness.noMocks": "Take a mock test. Readiness needs at least 2 passing mocks.",
-    "readiness.lowMockScores": "Your recent mock scores are below 80%. Try another mock test.",
-    "readiness.needMorePassingMocks":
-      "Pass one more mock test (80% or better) to confirm you're ready.",
+    "readiness.lowMockScores":
+      "Your recent mock scores are below the pass mark. Try another mock test.",
+    "readiness.needMorePassingMocks": "Pass one more mock test to confirm you're ready.",
     "readiness.weakCategories": "Some topics are below 70%. Practise your weakest topic.",
     "readiness.lowCoverage":
       "You haven't seen most of the question bank yet. Keep practising new questions.",
@@ -693,7 +700,8 @@ export const t = {
     howStep1DescCard:
       "19 tópicos das regras de trânsito, placas, velocidade, preferência, álcool e mais.",
     howStep2Title: "Faça um simulado",
-    howStep2DescCard: "30 questões, 45 minutos. Mesmo formato da prova real do seu estado.",
+    howStep2DescCard:
+      "45 minutos, com o mesmo número de questões e nota de corte da prova de carro do seu estado.",
     howStep3Title: "Acompanhe seu progresso",
     howStep3DescCard:
       "Veja quais tópicos precisam mais prática. Crie conta grátis para salvar resultados.",
@@ -835,6 +843,7 @@ export const t = {
     accountSaveProfile: "Salvar perfil",
     accountSaving: "Salvando…",
     accountProfileSaved: "Perfil salvo.",
+    accountProfileSaveFailed: "Não foi possível salvar o perfil. Tente novamente.",
     accountPreferencesSub: "Estado, idioma, fuso horário e exibição.",
     accountState: "Estado",
     accountStateHint: "Salvo como seu estado padrão no app.",
@@ -848,11 +857,13 @@ export const t = {
     accountThemeHint: "Escolha claro, escuro ou siga a configuração do sistema.",
     accountSavePreferences: "Salvar preferências",
     accountPreferencesSaved: "Preferências salvas.",
+    accountPreferencesSaveFailed: "Não foi possível salvar as preferências. Tente novamente.",
     accountSignInRequired: "Você precisa estar conectado.",
     accountSecuritySub: "Atualize sua senha. É preciso informar a senha atual primeiro.",
     accountCurrentPassword: "Senha atual",
     accountCurrentPasswordPlaceholder: "Sua senha atual",
     accountReauthRequired: "Informe sua senha atual para continuar.",
+    accountCaptchaFailed: "Não foi possível confirmar que você é humano. Tente novamente.",
     accountPasswordChangeFailed: "Não foi possível alterar a senha. Tente novamente.",
     accountOauthPasswordHint: "Entrou com o Google? Crie uma senha primeiro em",
     accountNewPassword: "Nova senha",
@@ -869,6 +880,9 @@ export const t = {
     accountDeleteDesc:
       "Isso excluirá permanentemente sua conta e todos os dados de progresso. Esta ação não pode ser desfeita.",
     accountDeletePasswordLabel: "Confirme com sua senha atual",
+    accountDeleteTypeLabel: "Digite {word} para confirmar",
+    accountDeleteRecentLogin:
+      "Por segurança, saia, entre novamente e exclua a conta em até 10 minutos.",
     accountDeleteBtn: "Excluir conta",
     accountDeleting: "Excluindo…",
     accountDeleteConfirm:
@@ -1054,9 +1068,9 @@ export const t = {
     "readiness.level.almost": "Quase lá",
     "readiness.level.ready": "Pronto",
     "readiness.noMocks": "Faça um simulado. A prontidão exige pelo menos 2 simulados aprovados.",
-    "readiness.lowMockScores": "Seus simulados recentes estão abaixo de 80%. Tente outro simulado.",
-    "readiness.needMorePassingMocks":
-      "Passe em mais um simulado (80% ou mais) para confirmar que está pronto.",
+    "readiness.lowMockScores":
+      "Seus simulados recentes estão abaixo da nota de corte. Tente outro simulado.",
+    "readiness.needMorePassingMocks": "Passe em mais um simulado para confirmar que está pronto.",
     "readiness.weakCategories":
       "Alguns tópicos estão abaixo de 70%. Pratique seu tópico mais fraco.",
     "readiness.lowCoverage":
@@ -1212,7 +1226,8 @@ export const t = {
     howStep1DescCard:
       "19 temas de normas de tránsito, señales, velocidades, ceder el paso, alcohol y más.",
     howStep2Title: "Haz un simulacro",
-    howStep2DescCard: "30 preguntas, 45 minutos. Mismo formato que el examen real de tu estado.",
+    howStep2DescCard:
+      "45 minutos, con el mismo número de preguntas y puntaje mínimo que el examen de auto de tu estado.",
     howStep3Title: "Sigue tu progreso",
     howStep3DescCard:
       "Ve qué temas necesitan más práctica. Regístrate gratis para guardar tus resultados.",
@@ -1354,6 +1369,7 @@ export const t = {
     accountSaveProfile: "Guardar perfil",
     accountSaving: "Guardando…",
     accountProfileSaved: "Perfil guardado.",
+    accountProfileSaveFailed: "No se pudo guardar el perfil. Inténtalo de nuevo.",
     accountPreferencesSub: "Estado, idioma, zona horaria y visualización.",
     accountState: "Estado",
     accountStateHint: "Guardado como tu estado predeterminado en la app.",
@@ -1367,11 +1383,13 @@ export const t = {
     accountThemeHint: "Elige claro, oscuro o sigue la configuración del sistema.",
     accountSavePreferences: "Guardar preferencias",
     accountPreferencesSaved: "Preferencias guardadas.",
+    accountPreferencesSaveFailed: "No se pudieron guardar las preferencias. Inténtalo de nuevo.",
     accountSignInRequired: "Debes iniciar sesión.",
     accountSecuritySub: "Actualiza tu contraseña. Debes introducir la actual primero.",
     accountCurrentPassword: "Contraseña actual",
     accountCurrentPasswordPlaceholder: "Tu contraseña actual",
     accountReauthRequired: "Introduce tu contraseña actual para continuar.",
+    accountCaptchaFailed: "No pudimos verificar que eres humano. Inténtalo de nuevo.",
     accountPasswordChangeFailed: "No se pudo cambiar la contraseña. Inténtalo de nuevo.",
     accountOauthPasswordHint: "¿Entraste con Google? Crea una contraseña primero en",
     accountNewPassword: "Nueva contraseña",
@@ -1388,6 +1406,9 @@ export const t = {
     accountDeleteDesc:
       "Esto eliminará permanentemente tu cuenta y todos los datos de progreso. Esta acción no se puede deshacer.",
     accountDeletePasswordLabel: "Confirma con tu contraseña actual",
+    accountDeleteTypeLabel: "Escribe {word} para confirmar",
+    accountDeleteRecentLogin:
+      "Por seguridad, cierra sesión, vuelve a entrar y elimina la cuenta en un plazo de 10 minutos.",
     accountDeleteBtn: "Eliminar cuenta",
     accountDeleting: "Eliminando…",
     accountDeleteConfirm:
@@ -1575,9 +1596,8 @@ export const t = {
     "readiness.level.ready": "Listo",
     "readiness.noMocks": "Haz un simulacro. Necesitas al menos 2 simulacros aprobados.",
     "readiness.lowMockScores":
-      "Tus simulacros recientes están por debajo del 80%. Intenta otro simulacro.",
-    "readiness.needMorePassingMocks":
-      "Aprueba un simulacro más (80% o mejor) para confirmar que estás listo.",
+      "Tus simulacros recientes están por debajo del puntaje mínimo. Intenta otro simulacro.",
+    "readiness.needMorePassingMocks": "Aprueba un simulacro más para confirmar que estás listo.",
     "readiness.weakCategories":
       "Algunos temas están por debajo del 70%. Practica tu tema más débil.",
     "readiness.lowCoverage":

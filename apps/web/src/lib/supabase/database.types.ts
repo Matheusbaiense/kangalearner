@@ -346,6 +346,7 @@ export type Database = {
           day: string;
         }[];
       };
+      user_has_password: { Args: { p_user_id: string }; Returns: boolean };
       get_top_categories: {
         Args: { limit_n?: number; since_ts: string };
         Returns: {

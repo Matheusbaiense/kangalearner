@@ -26,6 +26,7 @@ import { FlagImg } from "@/components/ui/FlagImg";
 import { Kanga } from "@/components/brand/Kanga";
 import { AustraliaMap } from "@/components/home/AustraliaMap";
 import { LIVE_STATE_CODES } from "@kanga/core";
+import { LANDING_TOPIC_CATS, practiceQueryHref } from "@/lib/practiceCat";
 import { useStateCopy } from "@/lib/stateCopy";
 import { STATE_TEST_INFO } from "@/lib/stateTestInfo";
 
@@ -47,42 +48,42 @@ const TOPICS = [
     Icon: Gauge,
     titleKey: "topicSpeed" as const,
     descKey: "topicSpeedDesc" as const,
-    cat: "speed_limits"
+    cat: LANDING_TOPIC_CATS.speed
   },
   {
     key: "Signs",
     Icon: TrafficCone,
     titleKey: "topicSigns" as const,
     descKey: "topicSignsDesc" as const,
-    cat: "road_signs"
+    cat: LANDING_TOPIC_CATS.signs
   },
   {
     key: "Parking",
     Icon: ParkingCircle,
     titleKey: "topicParking" as const,
     descKey: "topicParkingDesc" as const,
-    cat: "parking"
+    cat: LANDING_TOPIC_CATS.parking
   },
   {
     key: "Alcohol",
     Icon: AlertTriangle,
     titleKey: "topicAlcohol" as const,
     descKey: "topicAlcoholDesc" as const,
-    cat: "alcohol_drugs"
+    cat: LANDING_TOPIC_CATS.alcohol
   },
   {
     key: "Lanes",
     Icon: ArrowLeftRight,
     titleKey: "topicLanes" as const,
     descKey: "topicLanesDesc" as const,
-    cat: "lane_discipline"
+    cat: LANDING_TOPIC_CATS.lanes
   },
   {
     key: "Safety",
     Icon: ShieldCheck,
     titleKey: "topicSafety" as const,
     descKey: "topicSafetyDesc" as const,
-    cat: "road_safety"
+    cat: LANDING_TOPIC_CATS.safety
   }
 ] as const;
 
@@ -437,7 +438,11 @@ export function LandingClient({ stateCounts }: { stateCounts?: Record<string, nu
           <SectionHead eyebrow={s.sectionEyebrowTopics} title={s.topicsTitle} />
           <div className="topics-grid">
             {TOPICS.map((topic) => (
-              <Link key={topic.key} href={`/practice?cat=${topic.cat}`} className="topic-card">
+              <Link
+                key={topic.key}
+                href={practiceQueryHref("all", topic.cat)}
+                className="topic-card"
+              >
                 <span className="topic-icon" aria-hidden="true">
                   <topic.Icon size={24} strokeWidth={2} />
                 </span>

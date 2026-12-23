@@ -8,6 +8,7 @@ export const metadata: Metadata = {
     "Practice 2000+ real exam-style road-rule questions in English, Portuguese or Spanish. 30-question mock tests with instant feedback, from the official handbook of all 8 states and territories. Free to study.",
   keywords:
     "Australian learner test, learner licence practice, road rules practice, learner driver test, driver knowledge test, prova de learner Austrália, examen learner Australia",
+  alternates: { canonical: "https://kangalearner.com.au" },
   openGraph: {
     title: "KangaLearner | Pass your Australian learner test",
     description:

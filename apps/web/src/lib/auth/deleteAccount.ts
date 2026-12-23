@@ -1,4 +1,15 @@
-import { verifyCurrentPassword, type PasswordSignIn } from "./passwordReauth";
+import { verifyCurrentPassword, type PasswordSignIn, type ReauthFailure } from "./passwordReauth";
+
+/** Typed by OAuth-only users in place of a password. Same word in every language. */
+export const DELETE_CONFIRMATION = "DELETE";
+const RECENT_SIGN_IN_MS = 10 * 60_000;
+
+type Identities = Array<{ provider: string }> | null | undefined;
+
+/** False when identities are unknown, so callers fall back to asking for a password. */
+export function isOauthOnly(identities: Identities): boolean {
+  return !!identities?.length && identities.every((i) => i.provider !== "email");
+}
 
 export type ProfileSnapshot = {
   display_name: string | null;
@@ -27,13 +38,19 @@ export type DeleteAccountResult =
   | { ok: true }
   | {
       ok: false;
-      code: "reauth_required" | "delete_failed" | "already_deleted" | "auth_delete_failed";
+      code:
+        | ReauthFailure["code"]
+        | "confirmation_required"
+        | "recent_login_required"
+        | "delete_failed"
+        | "already_deleted"
+        | "auth_delete_failed";
     };
 
 export async function performAccountDelete(
   userId: string,
   store: AccountDeleteStore
-): Promise<Exclude<DeleteAccountResult, { code: "reauth_required" }>> {
+): Promise<DeleteAccountResult> {
   const { data: existingProfile, error: fetchError } = await store.fetchProfile(userId);
   if (fetchError) return { ok: false, code: "delete_failed" };
   if (existingProfile?.deleted_at) return { ok: false, code: "already_deleted" };
@@ -65,12 +82,34 @@ export async function deleteAccountWithReauth(input: {
   userId: string;
   email: string | null | undefined;
   password: string | null;
+  captchaToken: string;
+  identities: Identities;
+  lastSignInAt: string | null | undefined;
+  confirmation: unknown;
+  /** Null when the lookup failed. */
+  hasPassword: () => Promise<boolean | null>;
   signInWithPassword: PasswordSignIn;
   store: AccountDeleteStore;
 }): Promise<DeleteAccountResult> {
+  if (isOauthOnly(input.identities)) {
+    // A password set through recovery may leave no `email` identity, so ask the DB too.
+    const hasPassword = await input.hasPassword();
+    if (hasPassword === null) return { ok: false, code: "delete_failed" };
+    if (!hasPassword) {
+      if (input.confirmation !== DELETE_CONFIRMATION) {
+        return { ok: false, code: "confirmation_required" };
+      }
+      // An unparseable date gives NaN, which fails the comparison.
+      const age = Date.now() - Date.parse(input.lastSignInAt ?? "");
+      if (!(age < RECENT_SIGN_IN_MS)) return { ok: false, code: "recent_login_required" };
+      return performAccountDelete(input.userId, input.store);
+    }
+  }
+
   const reauth = await verifyCurrentPassword({
     email: input.email,
     password: input.password,
+    captchaToken: input.captchaToken,
     signInWithPassword: input.signInWithPassword
   });
   if (!reauth.ok) return reauth;

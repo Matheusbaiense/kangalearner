@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CATEGORIES } from "@kanga/core";
 import {
   buildAttemptInsertRow,
   clampAnsweredAt,
@@ -28,6 +29,11 @@ describe("attemptValidation", () => {
   it("allows null category", () => {
     expect(isValidAttemptCategory(null)).toBe(true);
     expect(isValidAttemptCategory("signs")).toBe(true);
+  });
+
+  it("accepts every real category and rejects markup", () => {
+    for (const c of CATEGORIES) expect(isValidAttemptCategory(c.key), c.key).toBe(true);
+    expect(isValidAttemptCategory("<script>")).toBe(false);
   });
 
   it("caps bulk uploads at 500", () => {

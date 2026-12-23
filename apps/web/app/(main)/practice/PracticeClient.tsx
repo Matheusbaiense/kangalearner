@@ -13,6 +13,19 @@ import { categoryLucideIcon } from "@/lib/categoryLucideIcon";
 import { useLang } from "@/contexts/LangContext";
 import { tx, type UiLang } from "@/lib/i18n";
 import { SK } from "@/lib/storageKeys";
+import {
+  PROGRESS_CHANGED_EVENT,
+  answersSince,
+  markSynced,
+  readAnswered,
+  readSaved,
+  resetAnswered,
+  storeSavedToggle,
+  writeAnswered,
+  type AnswerRecord,
+  type Answered
+} from "@/lib/localProgress";
+import { syncGuestProgress } from "@/lib/syncGuestProgress";
 import { pct } from "@/lib/percent";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
 import { useGameProgress } from "@/hooks/useGameProgress";
@@ -53,8 +66,6 @@ function persistState(code: StateCode): void {
     /* noop */
   }
 }
-
-type Answered = Record<string, { chosen: string; correct: boolean }>;
 
 /* ── helpers ── */
 function spawnConfetti(x: number, y: number) {
@@ -214,8 +225,7 @@ const QuizCard = memo(
   },
   // Re-render a card only when ITS OWN answer state (or display inputs) change.
   // answered[q.id] keeps its reference for untouched questions (shallow spread in
-  // pick). onPick/onToggleSave are stable (pick reads answered via a ref;
-  // toggleSave is a functional setState), so omitting them is safe.
+  // pick). onPick/onToggleSave are stable (both read current values via refs), so omitting them is safe.
   (prev, next) =>
     prev.q === next.q &&
     prev.lang === next.lang &&
@@ -354,12 +364,10 @@ export function PracticeClient({
   const [answered, setAnswered] = useState<Answered>({});
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [syncError, setSyncError] = useState(false);
-  const lastFailedAttempt = useRef<{
-    qid: string;
-    cat: string;
-    isCorrect: boolean;
-    chosen: string;
-  } | null>(null);
+  const lastFailedAttempt = useRef<{ qid: string; rec: AnswerRecord } | null>(null);
+  // Answers as they were when "wrong" mode was opened: those questions are listed
+  // unanswered, and stay listed after a retry until the mode changes or reloads.
+  const [wrongBase, setWrongBase] = useState<Answered>({});
   // Rendering every question at once produces thousands of DOM nodes (300+ questions,
   // ~20 nodes each) and makes initial hydration noticeably slow. Cap what's mounted
   // and reveal more on demand instead.
@@ -369,26 +377,45 @@ export function PracticeClient({
     setVisibleCount(PAGE_SIZE);
   }, [mode, cat, licenceType, selectedState]);
 
-  // Mirror `answered` into a ref so `pick` can read the latest value without
-  // depending on `answered`, keeps `pick` referentially stable so memoized
-  // QuizCards never hold a stale closure that would wipe answers.
-  const answeredRef = useRef<Answered>(answered);
+  const shownAnswers = useMemo(
+    () => (mode === "wrong" ? answersSince(wrongBase, answered) : answered),
+    [mode, wrongBase, answered]
+  );
+
+  // Mirror state into refs so `pick`/`toggleSave` read the latest value and stay
+  // referentially stable: memoized QuizCards never hold a stale closure.
+  const shownRef = useRef<Answered>(shownAnswers);
+  const answeredRef = useRef(answered);
+  const savedRef = useRef(saved);
+  useEffect(() => {
+    shownRef.current = shownAnswers;
+  }, [shownAnswers]);
+  useEffect(() => {
+    savedRef.current = saved;
+  }, [saved]);
   useEffect(() => {
     answeredRef.current = answered;
   }, [answered]);
+
+  // Declared before the load effect below, whose stored answers must win on mount.
+  useEffect(() => {
+    if (mode === "wrong") setWrongBase(answeredRef.current);
+  }, [mode]);
 
   /* ── Load persisted state + answered + saved from localStorage ── */
   useEffect(() => {
     setSelectedState(readStoredState());
     setLicenceType(readStoredLicenceType());
-    try {
-      const raw = localStorage.getItem(SK.answered);
-      if (raw) setAnswered(JSON.parse(raw));
-    } catch {}
-    try {
-      const savedRaw = localStorage.getItem(SK.saved);
-      if (savedRaw) setSaved(new Set(JSON.parse(savedRaw)));
-    } catch {}
+    const loadProgress = () => {
+      const stored = readAnswered();
+      setAnswered(stored);
+      setWrongBase(stored);
+      setSaved(new Set(readSaved()));
+    };
+    loadProgress();
+    // Sign-in merge or sign-out replaced the stored progress.
+    window.addEventListener(PROGRESS_CHANGED_EVENT, loadProgress);
+    return () => window.removeEventListener(PROGRESS_CHANGED_EVENT, loadProgress);
   }, []);
 
   /* ── Sync licence type from nav selector or onboarding (same tab) ── */
@@ -447,11 +474,11 @@ export function PracticeClient({
   const filtered = useMemo(() => {
     let qs = licenceQS;
     if (cat !== "all") qs = qs.filter((q) => q.cat === cat);
-    if (mode === "wrong") qs = qs.filter((q) => answered[q.id] && !answered[q.id].correct);
+    if (mode === "wrong") qs = qs.filter((q) => wrongBase[q.id] && !wrongBase[q.id].correct);
     if (mode === "unanswered") qs = qs.filter((q) => !answered[q.id]);
     if (mode === "saved") qs = qs.filter((q) => saved.has(q.id));
     return qs;
-  }, [mode, cat, answered, saved, licenceQS]);
+  }, [mode, cat, answered, wrongBase, saved, licenceQS]);
 
   /* Group study questions by category (only the currently revealed slice, see PAGE_SIZE) */
   const grouped = useMemo(() => {
@@ -464,62 +491,60 @@ export function PracticeClient({
   }, [filtered, visibleCount]);
 
   /* ── Sync attempt to Supabase (silent, 401 ok for guests) ── */
-  const syncAttempt = useCallback(
-    (qid: string, cat: string, isCorrect: boolean, chosen: string) => {
-      fetch("/api/attempts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          question_id: qid,
-          state: selectedState,
-          category: cat,
-          is_correct: isCorrect,
-          chosen,
-          source: "web"
-        }),
-        keepalive: true
+  const syncAttempt = useCallback((qid: string, rec: AnswerRecord) => {
+    const fail = (reason: unknown) => {
+      lastFailedAttempt.current = { qid, rec };
+      setSyncError(true);
+      console.error("[practice] attempt sync failed:", reason);
+    };
+    fetch("/api/attempts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        attempt_id: rec.attemptId,
+        question_id: qid,
+        state: rec.state,
+        category: rec.category,
+        is_correct: rec.correct,
+        chosen: rec.chosen,
+        source: "web"
+      }),
+      keepalive: true
+    })
+      .then((res) => {
+        if (!res.ok && res.status !== 401) {
+          fail(res.status);
+          return;
+        }
+        if (res.ok) markSynced({ [qid]: rec });
+        lastFailedAttempt.current = null;
+        setSyncError(false);
       })
-        .then((res) => {
-          if (res.status === 401) {
-            setSyncError(false);
-            lastFailedAttempt.current = null;
-            return;
-          }
-          if (!res.ok) {
-            lastFailedAttempt.current = { qid, cat, isCorrect, chosen };
-            setSyncError(true);
-            console.error("[practice] attempt sync failed:", res.status);
-            return;
-          }
-          lastFailedAttempt.current = null;
-          setSyncError(false);
-        })
-        .catch((err) => {
-          lastFailedAttempt.current = { qid, cat, isCorrect, chosen };
-          setSyncError(true);
-          console.error("[practice] attempt sync failed:", err);
-        });
-    },
-    [selectedState]
-  );
+      .catch(fail);
+  }, []);
 
   /* ── Pick an answer ── */
   const pick = useCallback(
     (qid: string, letter: string, ev: React.MouseEvent) => {
-      const current = answeredRef.current;
-      if (current[qid]) return;
+      if (shownRef.current[qid]) return;
       const q = QS.find((x) => x.id === qid);
       if (!q) return;
       const opt = q.opts.find((o) => o.l === letter);
       if (!opt) return;
       const correct = Boolean(opt.ok);
 
-      const next: Answered = { ...current, [qid]: { chosen: letter, correct } };
-      setAnswered(next);
-      answeredRef.current = next;
-      try {
-        localStorage.setItem(SK.answered, JSON.stringify(next));
-      } catch {}
+      const rec: AnswerRecord = {
+        chosen: letter,
+        correct,
+        attemptId: crypto.randomUUID(),
+        state: selectedState,
+        category: q.cat,
+        at: new Date().toISOString()
+      };
+      shownRef.current = { ...shownRef.current, [qid]: rec };
+      setAnswered((prev) => ({ ...prev, [qid]: rec }));
+      // Storage also carries the `synced` flags, so extend it instead of overwriting.
+      writeAnswered({ ...readAnswered(), [qid]: rec });
 
       if (correct) {
         const rect = (ev.target as HTMLElement).getBoundingClientRect();
@@ -527,31 +552,27 @@ export function PracticeClient({
         award(XP_PER_CORRECT);
       }
 
-      syncAttempt(qid, q.cat, correct, letter);
+      syncAttempt(qid, rec);
     },
     [QS, selectedState, syncAttempt, award]
   );
 
   /* ── Toggle save ── */
   const toggleSave = useCallback((qid: string) => {
-    setSaved((prev) => {
-      const next = new Set(prev);
-      if (next.has(qid)) next.delete(qid);
-      else next.add(qid);
-      try {
-        localStorage.setItem(SK.saved, JSON.stringify([...next]));
-      } catch {}
-      return next;
-    });
+    const next = new Set(savedRef.current);
+    const isSaved = !next.delete(qid);
+    if (isSaved) next.add(qid);
+    savedRef.current = next;
+    setSaved(next);
+    if (storeSavedToggle([...next], qid, isSaved)) void syncGuestProgress();
   }, []);
 
   /* ── Reset ── */
   function resetAll() {
+    if (!window.confirm(s.resetConfirm)) return;
+    resetAnswered();
     setAnswered({});
-    answeredRef.current = {};
-    try {
-      localStorage.removeItem(SK.answered);
-    } catch {}
+    setWrongBase({});
   }
 
   /* ── Change mode / topic (keep the URL in sync) ── */
@@ -638,7 +659,7 @@ export function PracticeClient({
               className="btn btn-secondary"
               onClick={() => {
                 const failed = lastFailedAttempt.current;
-                if (failed) syncAttempt(failed.qid, failed.cat, failed.isCorrect, failed.chosen);
+                if (failed) syncAttempt(failed.qid, failed.rec);
               }}
             >
               {s.retry}
@@ -696,7 +717,7 @@ export function PracticeClient({
               grouped={grouped}
               lang={lang}
               isBilingual={isBilingual}
-              answered={answered}
+              answered={shownAnswers}
               onPick={(qid, letter, ev) => pick(qid, letter, ev)}
               noQuestionsTitle={mode === "saved" ? s.noSavedTitle : s.noQuestionsTitle}
               noQuestionsSub={mode === "saved" ? s.noSavedSub : s.noQuestionsSub}

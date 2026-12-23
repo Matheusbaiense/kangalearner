@@ -1,86 +1,141 @@
-import { SK } from "./storageKeys";
 import { loadQuestions } from "@/hooks/useQuestions";
-import { runLocalAttemptMigration } from "./migrateLocalAttempts";
+import { isValidQuestionId } from "./api/attemptValidation";
+import {
+  SYNC_DONE,
+  claimProgress,
+  confirmSaved,
+  markSynced,
+  mergeServerAnswers,
+  progressOwner,
+  readAnswered,
+  readSavedPending,
+  replaceSavedFromServer,
+  type Answered
+} from "./localProgress";
+import {
+  postAttemptsBulk,
+  runLocalAttemptMigration,
+  type BulkAttemptPayload
+} from "./migrateLocalAttempts";
+import { readStoredState } from "./stateSelection";
+import { createClient } from "./supabase/client";
 
-const SYNC_DONE = "kanga-guest-sync-done";
-const SYNC_LOCK = "kanga-guest-sync-lock";
+type Supabase = ReturnType<typeof createClient>;
 
-async function syncAnsweredQuestions() {
-  const raw = localStorage.getItem(SK.answered);
-  if (!raw) return;
+/** Same id as the live POST, so an answer sent through both paths counts once. */
+export function toBulkAttempts(
+  unsynced: Answered,
+  fallbackState: string,
+  categoryById: Map<string, string>
+): BulkAttemptPayload[] {
+  return Object.entries(unsynced).map(([qid, rec]) => {
+    const state = rec.state ?? fallbackState;
+    return {
+      attempt_id: rec.attemptId ?? `migration:${state}:${qid}`,
+      question_id: qid,
+      state,
+      category: rec.category ?? categoryById.get(qid) ?? null,
+      is_correct: !!rec.correct,
+      chosen: rec.chosen || "",
+      source: rec.attemptId ? "web" : "migration",
+      answered_at: rec.at
+    };
+  });
+}
 
-  const answered = JSON.parse(raw) as Record<
-    string,
-    { correct?: boolean; chosen?: string; category?: string }
-  >;
-  const keys = Object.keys(answered);
-  if (keys.length === 0) return;
+async function pushAnswers(uid: string) {
+  const unsynced = Object.fromEntries(
+    Object.entries(readAnswered()).filter(([, rec]) => !rec.synced)
+  );
+  if (Object.keys(unsynced).length === 0) return;
 
-  const state = localStorage.getItem(SK.stateV2) ?? localStorage.getItem(SK.stateLegacy) ?? "WA";
-  const needsCategory = keys.some((qid) => !answered[qid]?.category);
-  const questions = needsCategory
+  const state = readStoredState();
+  const questions = Object.values(unsynced).some((rec) => !rec.category)
     ? await loadQuestions(state).catch((err) => {
         console.error("Failed to load questions for guest sync", err);
         return [];
       })
     : [];
-  const categoriesByQuestionId = new Map(questions.map((q) => [q.id, q.cat]));
+  const categoryById = new Map(questions.map((q) => [q.id, q.cat]));
 
-  const attempts = keys.map((qid) => {
-    const a = answered[qid];
-    return {
-      attempt_id: `migration:${state}:${qid}`,
-      question_id: qid,
-      state,
-      category: a?.category ?? categoriesByQuestionId.get(qid) ?? null,
-      is_correct: !!a?.correct,
-      chosen: a?.chosen || "",
-      source: "migration"
-    };
-  });
-
-  const res = await fetch("/api/attempts/bulk", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ attempts })
-  });
-
-  if (res.ok) {
-    localStorage.removeItem(SK.answered);
+  if (!(await postAttemptsBulk(toBulkAttempts(unsynced, state, categoryById)))) {
+    throw new Error("bulk attempts upload failed");
   }
+  if (progressOwner() === uid) markSynced(unsynced);
 }
 
-async function syncSavedQuestions() {
-  const raw = localStorage.getItem(SK.saved);
-  if (!raw) return;
-
-  const parsed = JSON.parse(raw) as unknown;
-  const questionIds = Array.isArray(parsed) ? parsed : [];
-  if (questionIds.length === 0) return;
-
-  const res = await fetch("/api/saved-questions/bulk", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ questionIds })
-  });
-
-  if (res.ok) {
-    localStorage.removeItem(SK.saved);
+async function syncAnswers(supabase: Supabase, uid: string, isFirstRun: boolean) {
+  if (isFirstRun) {
+    // ponytail: newest 1000 attempts (PostgREST page size), paginate if users outgrow it
+    const { data, error } = await supabase
+      .from("question_attempts")
+      .select("attempt_id, question_id, state, category, is_correct, chosen, answered_at")
+      .eq("user_id", uid)
+      .order("answered_at", { ascending: false })
+      .limit(1000);
+    if (error) throw error;
+    if (progressOwner() !== uid) return;
+    mergeServerAnswers(uid, data);
   }
+  await pushAnswers(uid);
 }
 
-/** One guest→cloud migration per tab. Safe to call from nav and dashboard. */
-export async function syncGuestProgress() {
-  if (typeof window === "undefined") return;
-  if (sessionStorage.getItem(SYNC_DONE) || sessionStorage.getItem(SYNC_LOCK)) return;
-  sessionStorage.setItem(SYNC_LOCK, "1");
-  try {
-    await Promise.all([syncAnsweredQuestions(), syncSavedQuestions()]);
-    await runLocalAttemptMigration();
-    sessionStorage.setItem(SYNC_DONE, "1");
-  } catch (error) {
+async function syncSaved(supabase: Supabase, uid: string, isFirstRun: boolean) {
+  const pending = readSavedPending();
+  const ids = Object.keys(pending).filter(isValidQuestionId);
+  const added = ids.filter((id) => pending[id]);
+  const removed = ids.filter((id) => !pending[id]);
+
+  if (added.length > 0) {
+    const { error } = await supabase.from("saved_questions").upsert(
+      added.map((question_id) => ({ user_id: uid, question_id })),
+      { onConflict: "user_id,question_id", ignoreDuplicates: true }
+    );
+    if (error) throw error;
+  }
+  if (removed.length > 0) {
+    const { error } = await supabase
+      .from("saved_questions")
+      .delete()
+      .eq("user_id", uid)
+      .in("question_id", removed);
+    if (error) throw error;
+  }
+  if (progressOwner() !== uid) return;
+  confirmSaved(pending);
+
+  if (!isFirstRun) return;
+  const { data, error } = await supabase
+    .from("saved_questions")
+    .select("question_id")
+    .eq("user_id", uid);
+  if (error) throw error;
+  if (progressOwner() === uid) replaceSavedFromServer(data.map((row) => row.question_id));
+}
+
+async function runSync() {
+  const supabase = createClient();
+  const { data } = await supabase.auth.getSession();
+  const uid = data.session?.user.id;
+  if (!uid) return;
+
+  claimProgress(uid);
+  const isFirstRun = sessionStorage.getItem(SYNC_DONE) !== uid;
+  await Promise.all([syncAnswers(supabase, uid, isFirstRun), syncSaved(supabase, uid, isFirstRun)]);
+  if (!isFirstRun || progressOwner() !== uid) return;
+  if (await runLocalAttemptMigration()) sessionStorage.setItem(SYNC_DONE, uid);
+}
+
+let queue: Promise<void> = Promise.resolve();
+
+/**
+ * Two-way progress sync for the signed-in user (no-op for guests). Pulls from the
+ * server once per tab, then only uploads what is pending. Calls run one at a time.
+ */
+export function syncGuestProgress(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  queue = queue.then(runSync).catch((error) => {
     console.error("Failed to sync guest progress", error);
-  } finally {
-    sessionStorage.removeItem(SYNC_LOCK);
-  }
+  });
+  return queue;
 }

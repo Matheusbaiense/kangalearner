@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { computeReadiness } from "@kanga/core";
+import { computeReadiness, getMockFormat } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { useLang } from "@/contexts/LangContext";
 import { useGameProgress } from "@/hooks/useGameProgress";
 import { DailyProgress } from "@/components/gamification/DailyProgress";
 import { ReadinessCard } from "@/components/ReadinessCard";
+import { practiceQueryHref } from "@/lib/practiceCat";
 import { SK } from "@/lib/storageKeys";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
 import type { UiLang } from "@/lib/i18n";
@@ -156,7 +157,8 @@ export default function TodayPage() {
         .filter((m) => m.state === selectedState)
         .map((m) => ({ score: m.score, total: m.total })),
       questionBankSize: bank.length,
-      answeredUnique
+      answeredUnique,
+      mockFormat: getMockFormat(selectedState, licenceType)
     });
 
     /* Next best action: nothing yet → start; weak topic (≥3 attempts, <80%)
@@ -182,7 +184,8 @@ export default function TodayPage() {
 
   const { readiness, action, answeredUnique } = derived;
 
-  const actionHref = action.kind === "mock" ? "/mock-test" : "/practice";
+  const actionHref =
+    action.kind === "mock" ? "/mock-test" : practiceQueryHref("all", action.category ?? "all");
   const actionLabel =
     action.kind === "start"
       ? c.act.start

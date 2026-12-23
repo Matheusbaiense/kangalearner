@@ -18,6 +18,7 @@ import {
 } from "@/lib/licenceType";
 import { persistStoredState, readStoredState } from "@/lib/stateSelection";
 import { prefetchQuestions } from "@/hooks/useQuestions";
+import { clearProgressOnSignOut } from "@/lib/localProgress";
 
 const NAV_LINKS = [
   { href: "/", key: "home", exact: true },
@@ -235,6 +236,9 @@ export function SiteNav({ initialNavUser }: SiteNavProps = {}) {
     const fallbackTimer = setTimeout(() => setAuthLoading(false), 4000);
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      // localStorage only, so it is safe under the auth lock described below, and it
+      // finishes before signOut() resolves and the page navigates away.
+      if (event === "SIGNED_OUT") clearProgressOnSignOut();
       // IMPORTANT: Supabase invokes this callback while holding the GoTrue auth lock
       // (Web Locks API, "lock:sb-<ref>-auth-token"). Calling any other auth/data method
       // (getSession, .from(), getUser) synchronously inside the callback re-acquires the
@@ -280,6 +284,15 @@ export function SiteNav({ initialNavUser }: SiteNavProps = {}) {
 
   async function handleSignOut() {
     setUserMenuOpen(false);
+    try {
+      // Last chance to upload pending answers; whatever fails is kept for the next sign-in.
+      await Promise.race([
+        import("@/lib/syncGuestProgress").then((m) => m.syncGuestProgress()),
+        new Promise((resolve) => setTimeout(resolve, 3000))
+      ]);
+    } catch (err) {
+      console.error("[SiteNav] progress sync before sign-out failed:", err);
+    }
     try {
       const supabase = createClient();
       await supabase.auth.signOut();

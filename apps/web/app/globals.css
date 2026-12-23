@@ -13,7 +13,7 @@
   --ink: #0d1b2a;
   --text: #f8fafc;
   --text2: #cbd5e1;
-  --muted: #7a8a9a;
+  --muted: #5a6f7f;
   --muted2: #536778;
   --paper: #ffffff;
   --paper2: #f6f8fa;
@@ -4294,6 +4294,14 @@ html.exam-focus .site-footer {
   }
 }
 
+/* Fundo navy nos 2 temas: texto secundario claro (AA) */
+.states-section,
+.site-footer {
+  --muted: #94a3b8;
+  --muted2: #94a3b8;
+  --kl-color-text-muted: #94a3b8;
+}
+
 /* ── States strip ───────────────────────────────────── */
 .states-section {
   padding: 40px 28px;
@@ -5264,7 +5272,7 @@ html.exam-focus .site-footer {
     --text: #f8fafc;
     --text2: #cbd5e1;
     --muted: #94a3b8;
-    --muted2: #64748b;
+    --muted2: #94a3b8;
     --border: #334155;
     --surface-page: #0f172a;
     --surface-page-alt: #1e293b;
@@ -5297,7 +5305,7 @@ html.exam-focus .site-footer {
   --text: #f8fafc;
   --text2: #cbd5e1;
   --muted: #94a3b8;
-  --muted2: #64748b;
+  --muted2: #94a3b8;
   --border: #334155;
   --surface-page: #0f172a;
   --surface-page-alt: #1e293b;

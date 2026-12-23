@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { parsePracticeCat, parsePracticeMode, practiceQueryHref } from "./practiceCat";
+import {
+  LANDING_TOPIC_CATS,
+  parsePracticeCat,
+  parsePracticeMode,
+  practiceQueryHref
+} from "./practiceCat";
 
 describe("parsePracticeMode", () => {
   it("accepts known modes", () => {
@@ -29,6 +34,13 @@ describe("parsePracticeCat", () => {
     expect(parsePracticeCat("not-a-topic")).toBe("all");
     expect(parsePracticeCat("<script>")).toBe("all");
     expect(parsePracticeCat(undefined)).toBe("all");
+  });
+});
+
+describe("LANDING_TOPIC_CATS", () => {
+  it.each(Object.values(LANDING_TOPIC_CATS))("%s survives the link round trip", (cat) => {
+    const url = new URL(practiceQueryHref("all", cat), "https://example.test");
+    expect(parsePracticeCat(url.searchParams.get("cat") ?? undefined)).toBe(cat);
   });
 });
 

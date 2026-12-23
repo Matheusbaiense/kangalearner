@@ -39,13 +39,56 @@ function memoryStore(initial?: { deletedAt?: string | null }): AccountDeleteStor
   return store;
 }
 
+const passwordUser = {
+  userId: "user-1",
+  email: "ada@example.com",
+  captchaToken: "tok",
+  identities: [{ provider: "email" }, { provider: "google" }],
+  lastSignInAt: new Date().toISOString(),
+  confirmation: "DELETE",
+  hasPassword: async (): Promise<boolean | null> => true
+};
+
+describe("deleteAccountWithReauth for OAuth-only users", () => {
+  const googleUser = {
+    ...passwordUser,
+    identities: [{ provider: "google" }],
+    hasPassword: async (): Promise<boolean | null> => false,
+    password: null,
+    signInWithPassword: async () => ({ error: { message: "invalid" } })
+  };
+  const stale = new Date(Date.now() - 11 * 60_000).toISOString();
+
+  it("deletes after a recent sign-in and typed confirmation", async () => {
+    const store = memoryStore();
+    const result = await deleteAccountWithReauth({ ...googleUser, store });
+    expect(result).toEqual({ ok: true });
+    expect(store.authDeleted).toEqual(["user-1"]);
+  });
+
+  it.each([
+    ["stale sign-in", { lastSignInAt: stale }, "recent_login_required"],
+    ["unknown sign-in", { lastSignInAt: null }, "recent_login_required"],
+    ["no confirmation", { confirmation: undefined }, "confirmation_required"],
+    ["password without email identity", { hasPassword: async () => true }, "reauth_required"],
+    ["failed password lookup", { hasPassword: async () => null }, "delete_failed"],
+    ["email identity", { identities: passwordUser.identities }, "reauth_required"],
+    ["unknown identities", { identities: undefined }, "reauth_required"],
+    ["empty identities", { identities: [] }, "reauth_required"]
+  ])("refuses: %s", async (_name, override, code) => {
+    const store = memoryStore();
+    const result = await deleteAccountWithReauth({ ...googleUser, ...override, store });
+    expect(result).toEqual({ ok: false, code });
+    expect(store.authDeleted).toEqual([]);
+  });
+});
+
 describe("deleteAccountWithReauth", () => {
   it("returns reauth_required and does not delete the user without a password", async () => {
     const store = memoryStore();
     const signIn = vi.fn();
     const result = await deleteAccountWithReauth({
-      userId: "user-1",
-      email: "ada@example.com",
+      ...passwordUser,
       password: null,
       signInWithPassword: signIn,
       store
@@ -58,8 +101,7 @@ describe("deleteAccountWithReauth", () => {
   it("returns reauth_required when the password is wrong", async () => {
     const store = memoryStore();
     const result = await deleteAccountWithReauth({
-      userId: "user-1",
-      email: "ada@example.com",
+      ...passwordUser,
       password: "nope",
       signInWithPassword: async () => ({ error: { message: "invalid" } }),
       store
@@ -71,8 +113,7 @@ describe("deleteAccountWithReauth", () => {
   it("deletes the auth user after a successful password reauth", async () => {
     const store = memoryStore();
     const result = await deleteAccountWithReauth({
-      userId: "user-1",
-      email: "ada@example.com",
+      ...passwordUser,
       password: "correct-horse",
       signInWithPassword: async () => ({ error: null }),
       store
