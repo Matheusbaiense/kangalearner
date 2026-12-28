@@ -6419,3 +6419,15 @@ html.exam-focus .site-footer {
   background: repeating-linear-gradient(90deg, var(--muted) 0 34px, transparent 34px 62px);
   opacity: 0.25;
 }
+
+/* Visible to screen readers only (live regions). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
