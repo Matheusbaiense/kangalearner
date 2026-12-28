@@ -14,6 +14,7 @@ import { ReadinessCard } from "@/components/ReadinessCard";
 import { createClient } from "@/lib/supabase/client";
 import { SK } from "@/lib/storageKeys";
 import { safeParseJson } from "@/lib/safeParseJson";
+import { track } from "@/lib/track";
 import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
 import { awardXp, XP_PER_MOCK_PASS, XP_PER_MOCK_COMPLETE } from "@/lib/gamification/progress";
@@ -111,6 +112,7 @@ export default function MockTestResultsPage() {
       ].slice(0, 10);
       localStorage.setItem(SK.mockHistory, JSON.stringify(next));
       localStorage.setItem(KEY, session.completedAtIso);
+      track("mock_finished", { state: session.cfg.state, passed: scored.pass });
     } catch {}
   }, [session, scored]);
 

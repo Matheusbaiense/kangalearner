@@ -26,6 +26,7 @@ import {
   type Answered
 } from "@/lib/localProgress";
 import { syncGuestProgress } from "@/lib/syncGuestProgress";
+import { track } from "@/lib/track";
 import { pct } from "@/lib/percent";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
 import { useGameProgress } from "@/hooks/useGameProgress";
@@ -402,6 +403,8 @@ export function PracticeClient({
     if (mode === "wrong") setWrongBase(answeredRef.current);
   }, [mode]);
 
+  useEffect(() => track("practice_started"), []);
+
   /* ── Load persisted state + answered + saved from localStorage ── */
   useEffect(() => {
     setSelectedState(readStoredState());
@@ -553,6 +556,7 @@ export function PracticeClient({
       }
 
       syncAttempt(qid, rec);
+      track("practice_answered", { state: selectedState });
     },
     [QS, selectedState, syncAttempt, award]
   );

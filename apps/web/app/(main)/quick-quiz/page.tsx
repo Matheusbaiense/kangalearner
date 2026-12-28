@@ -10,6 +10,7 @@ import { tx, type UiLang } from "@/lib/i18n";
 import { useGameProgress } from "@/hooks/useGameProgress";
 import { DailyProgress } from "@/components/gamification/DailyProgress";
 import { XP_PER_CORRECT } from "@/lib/gamification/progress";
+import { track } from "@/lib/track";
 import { SK } from "@/lib/storageKeys";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
 
@@ -162,6 +163,7 @@ export default function QuickQuizPage() {
   }, [QS, selectedState, licenceType, seed]);
 
   function start() {
+    track("practice_started", { state: selectedState });
     setPhase("quiz");
     setIdx(0);
     setPicked(null);
@@ -178,6 +180,7 @@ export default function QuickQuizPage() {
     const q = quiz[idx];
     const opt = q.opts.find((o) => o.l === letter);
     setPicked(letter);
+    track("practice_answered", { state: selectedState });
     if (opt?.ok) {
       setScore((n) => n + 1);
       award(XP_PER_CORRECT);

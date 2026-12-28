@@ -348,6 +348,40 @@
   text-align: right;
 }
 
+/* Usage and conversion */
+.admin-usage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-usage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-usage-head .admin-chart-header {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.admin-usage-periods {
+  display: flex;
+}
+
+.admin-usage-row {
+  grid-template-columns: minmax(90px, 160px) 1fr minmax(70px, auto);
+}
+
+.admin-usage-caption {
+  display: table-caption;
+  padding: 16px 14px 0;
+  text-align: left;
+}
+
 /* Role badge */
 .admin-role-badge {
   display: inline-flex;
