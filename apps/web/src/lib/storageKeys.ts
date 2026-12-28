@@ -1,6 +1,10 @@
 export const SK = {
   answered: "kl-answered",
   saved: "kl-saved",
+  // caixas de revisão espaçada (lib/study/srs.ts)
+  srs: "kl-srs",
+  // atividade por dia (missões e evolução em /study/stats)
+  daily: "kl-daily",
   stateV2: "kl-state-v2",
   lang: "kl-lang",
   stateLegacy: "kl-state",

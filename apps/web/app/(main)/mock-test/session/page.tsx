@@ -6,6 +6,7 @@ import { fisherYatesSlice } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { firstUnansweredIndex } from "@/lib/mock/firstUnansweredIndex";
 import { safeParseJson } from "@/lib/safeParseJson";
+import { signSrcFor } from "@/lib/signSrc";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useLang } from "@/contexts/LangContext";
 import { tx, type UiLang } from "@/lib/i18n";
@@ -14,13 +15,6 @@ import type { MockConfig, MockSession } from "@/types/mock";
 const EXAM_SECONDS = 45 * 60; // 45 minutes
 
 type Cap = Record<string, string>;
-
-function signSrcFor(sign: string | undefined): string | null {
-  if (!sign) return null;
-  if (sign.startsWith("/")) return sign;
-  const legacySign = sign.match(/^assets\/icons\/signs\/(.+)$/);
-  return legacySign ? `/icons/signs/${legacySign[1]}` : null;
-}
 
 function formatTime(secs: number) {
   const m = Math.floor(secs / 60)

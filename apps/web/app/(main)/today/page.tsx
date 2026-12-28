@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { computeReadiness } from "@kanga/core";
+import { CATEGORIES, computeReadiness } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { useLang } from "@/contexts/LangContext";
 import { useGameProgress } from "@/hooks/useGameProgress";
 import { DailyProgress } from "@/components/gamification/DailyProgress";
 import { ReadinessCard } from "@/components/ReadinessCard";
 import { SK } from "@/lib/storageKeys";
+import { dueIds, readSrs, type SrsMap } from "@/lib/study/srs";
+import { isoToday } from "@/lib/gamification/progress";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
 import type { UiLang } from "@/lib/i18n";
 
@@ -24,7 +26,7 @@ const STATE_CHANGED_EVENT = "kanga:state-changed";
 type AnsweredMap = Record<string, { chosen: string; correct: boolean }>;
 
 interface NextAction {
-  kind: "start" | "weak" | "broaden" | "mock";
+  kind: "start" | "review" | "weak" | "broaden" | "mock";
   category?: string;
 }
 
@@ -37,10 +39,12 @@ const COPY: Record<
     nextAction: string;
     act: {
       start: string;
+      review: (n: number) => string;
       weak: (c: string) => string;
       broaden: (c: string) => string;
       mock: string;
     };
+    stats: string;
   }
 > = {
   en: {
@@ -48,8 +52,10 @@ const COPY: Record<
     title: "Today",
     sub: "Your progress, how ready you are, and the one thing to do next.",
     nextAction: "Your next best action",
+    stats: "My performance and achievements",
     act: {
       start: "Start practising",
+      review: (n) => `Review ${n} due ${n === 1 ? "question" : "questions"}`,
       weak: (c) => `Drill ${c}`,
       broaden: (c) => `Try ${c}`,
       mock: "Take a mock test"
@@ -60,8 +66,10 @@ const COPY: Record<
     title: "Hoje",
     sub: "Seu progresso, o quão pronto você está e a única coisa a fazer agora.",
     nextAction: "Sua próxima melhor ação",
+    stats: "Meu desempenho e conquistas",
     act: {
       start: "Começar a praticar",
+      review: (n) => `Revisar ${n} ${n === 1 ? "questão pendente" : "questões pendentes"}`,
       weak: (c) => `Treinar ${c}`,
       broaden: (c) => `Experimentar ${c}`,
       mock: "Fazer um simulado"
@@ -72,8 +80,10 @@ const COPY: Record<
     title: "Hoy",
     sub: "Tu progreso, qué tan listo estás y lo único que debes hacer ahora.",
     nextAction: "Tu próxima mejor acción",
+    stats: "Mi rendimiento y logros",
     act: {
       start: "Empezar a practicar",
+      review: (n) => `Repasar ${n} ${n === 1 ? "pregunta pendiente" : "preguntas pendientes"}`,
       weak: (c) => `Practicar ${c}`,
       broaden: (c) => `Probar ${c}`,
       mock: "Hacer un simulacro"
@@ -97,6 +107,7 @@ export default function TodayPage() {
   const c = COPY[lang];
 
   const [answered, setAnswered] = useState<AnsweredMap>({});
+  const [srs, setSrs] = useState<SrsMap>({});
   const [selectedState, setSelectedState] = useState("WA");
   const [licenceType, setLicenceType] = useState<LicenceType>("car");
   const [mockHistory, setMockHistory] = useState<
@@ -106,6 +117,7 @@ export default function TodayPage() {
   useEffect(() => {
     const load = () => {
       setAnswered(safeParse<AnsweredMap>(localStorage.getItem(SK.answered)) ?? {});
+      setSrs(readSrs());
       setSelectedState(
         localStorage.getItem(SK.stateV2) || localStorage.getItem(SK.stateLegacy) || "WA"
       );
@@ -170,27 +182,39 @@ export default function TodayPage() {
         : null;
     const untouched = [...allCats].filter((cat) => !catMap.has(cat));
 
+    const due = dueIds([...byId.keys()], srs, answered, isoToday()).length;
+
     let action: NextAction;
-    if (answeredUnique === 0) action = { kind: "start" };
+    if (due > 0) action = { kind: "review" };
+    else if (answeredUnique === 0) action = { kind: "start" };
     else if (weakest && weakest[1].correct / weakest[1].total < 0.8)
       action = { kind: "weak", category: weakest[0] };
     else if (untouched.length > 0) action = { kind: "broaden", category: untouched[0] };
     else action = { kind: "mock" };
 
-    return { readiness, action, answeredUnique };
-  }, [QS, answered, selectedState, licenceType, mockHistory]);
+    return { readiness, action, answeredUnique, due };
+  }, [QS, srs, answered, selectedState, licenceType, mockHistory]);
 
-  const { readiness, action, answeredUnique } = derived;
+  const { readiness, action, answeredUnique, due } = derived;
+  const categoryLabel =
+    CATEGORIES.find((x) => x.key === action.category)?.label[lang] ?? action.category ?? "";
 
-  const actionHref = action.kind === "mock" ? "/mock-test" : "/practice";
+  const actionHref =
+    action.kind === "mock"
+      ? "/mock-test"
+      : action.category
+        ? `/study?cat=${encodeURIComponent(action.category)}`
+        : "/study";
   const actionLabel =
     action.kind === "start"
       ? c.act.start
-      : action.kind === "mock"
-        ? c.act.mock
-        : action.kind === "weak"
-          ? c.act.weak(action.category ?? "")
-          : c.act.broaden(action.category ?? "");
+      : action.kind === "review"
+        ? c.act.review(due)
+        : action.kind === "mock"
+          ? c.act.mock
+          : action.kind === "weak"
+            ? c.act.weak(categoryLabel)
+            : c.act.broaden(categoryLabel);
 
   return (
     <main className="app-page">
@@ -250,6 +274,9 @@ export default function TodayPage() {
         <div style={{ marginTop: 16 }}>
           <DailyProgress progress={progress} lang={lang} />
         </div>
+        <Link href="/study/stats" className="btn-outline" style={{ marginTop: 16 }}>
+          {c.stats}
+        </Link>
 
         {/* Readiness. Same card and computation as the dashboard */}
         {answeredUnique > 0 && (

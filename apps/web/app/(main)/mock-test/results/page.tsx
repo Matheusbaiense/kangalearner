@@ -16,6 +16,7 @@ import { SK } from "@/lib/storageKeys";
 import { safeParseJson } from "@/lib/safeParseJson";
 import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
+import { recordAnswer, scheduleReview } from "@/lib/study/srs";
 import { awardXp, XP_PER_MOCK_PASS, XP_PER_MOCK_COMPLETE } from "@/lib/gamification/progress";
 
 type LocalAnswerRecord = Record<string, { chosen: string; correct: boolean }>;
@@ -33,6 +34,11 @@ const RESULT_MSG = {
   }
 };
 
+const STUDY_MISTAKES = {
+  en: "Train my mistakes →",
+  pt: "Treinar meus erros →",
+  es: "Entrenar mis errores →"
+};
 const TRY_AGAIN = { en: "Try again", pt: "Tentar de novo", es: "Intentar de nuevo" };
 const NEW_TEST = { en: "New mock test", pt: "Novo simulado", es: "Nuevo simulacro" };
 const CONTINUE = {
@@ -94,6 +100,12 @@ export default function MockTestResultsPage() {
       const KEY = "kl-mock-xp-awarded";
       if (localStorage.getItem(KEY) === session.completedAtIso) return;
       awardXp(scored.pass ? XP_PER_MOCK_PASS : XP_PER_MOCK_COMPLETE);
+      // Mock mistakes join the spaced-review queue. Skipped questions are
+      // scheduled too, without pretending the learner chose an answer.
+      for (const r of scored.rows) {
+        if (r.chosen) recordAnswer(r.qid, r.chosen, r.ok);
+        else scheduleReview(r.qid, false);
+      }
       const rawHistory = localStorage.getItem(SK.mockHistory);
       const history = safeParseJson<
         Array<{ score: number; total: number; state: string; at: string }>
@@ -292,7 +304,12 @@ export default function MockTestResultsPage() {
             </p>
 
             <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-              <Link href="/practice" className="dash-cta">
+              {scored.score < scored.total && (
+                <Link href="/study?mode=wrong" className="dash-cta">
+                  {STUDY_MISTAKES[lang]}
+                </Link>
+              )}
+              <Link href="/practice" className="btn btn-ghost-light">
                 {CONTINUE[lang]}
               </Link>
               <Link href="/mock-test" className="btn btn-ghost-light">

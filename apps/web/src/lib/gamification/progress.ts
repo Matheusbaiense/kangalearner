@@ -32,6 +32,8 @@ export interface GameProgress {
   /** XP earned on `todayDate` — resets each day */
   todayXp: number;
   todayDate: string | null;
+  /** Longest streak ever reached, so streak badges are never taken back. */
+  bestStreak?: number;
 }
 
 export const EMPTY_PROGRESS: GameProgress = {
@@ -44,8 +46,10 @@ export const EMPTY_PROGRESS: GameProgress = {
 
 const STORAGE_KEY = "kl-game-progress-v1";
 
+/** The learner's LOCAL calendar day: in Australia, UTC rolls over mid-morning. */
 export function isoToday(d: Date = new Date()): string {
-  return d.toISOString().slice(0, 10);
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
 }
 
 function daysBetween(a: string, b: string): number {
@@ -89,6 +93,7 @@ export function applyXp(prev: GameProgress, xp: number, today: string = isoToday
   return {
     totalXp: prev.totalXp + xp,
     streakDays,
+    bestStreak: Math.max(prev.bestStreak ?? prev.streakDays, streakDays),
     lastActivityDate: today,
     todayXp,
     todayDate: today
