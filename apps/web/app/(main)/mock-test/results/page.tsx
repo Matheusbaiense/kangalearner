@@ -95,8 +95,9 @@ export default function MockTestResultsPage() {
      The history feeds /today's readiness
      for guests; signed-in users get the server-side version on the dashboard. */
   useEffect(() => {
-    // No questions means they failed to load: nothing was really scored.
-    if (!session?.completedAtIso || !scored || QUESTIONS.length === 0) return;
+    // A missing question means the bank is still loading or is another state's (the
+    // hook starts on WA): scoring now would save 0/N and block the real run.
+    if (!session?.completedAtIso || !scored || scored.rows.some((r) => !r.q)) return;
     try {
       const KEY = "kl-mock-xp-awarded";
       if (localStorage.getItem(KEY) === session.completedAtIso) return;
@@ -126,7 +127,7 @@ export default function MockTestResultsPage() {
       void syncGuestProgress();
       track("mock_finished", { state: session.cfg.state, passed: scored.pass });
     } catch {}
-  }, [session, scored, QUESTIONS]);
+  }, [session, scored]);
 
   /* Readiness recomputed with the mock just taken + local practice history,
      restricted to the pool of this mock (state + licence type), mirroring the
