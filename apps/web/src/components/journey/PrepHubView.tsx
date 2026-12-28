@@ -3,20 +3,24 @@
 import Link from "next/link";
 import { useLang } from "@/contexts/LangContext";
 import { VerifiedBadge } from "@/components/ui/VerifiedBadge";
-import type { PrepHub } from "@/lib/licenceJourney";
+import { useStateCopy } from "@/lib/stateCopy";
+import { buildHazardHub, buildPracticalHub } from "@/lib/statePrepHubs";
+import { useStateProfile } from "@/lib/stateSelection";
 
-const LAST_VERIFIED = "2026-06-01";
-
-/** Shared renderer for the HPT and PDA prep hubs (DrivingTestWA 4-part structure). */
-export function PrepHubView({ hub }: { hub: PrepHub }) {
+/** Shared renderer for the hazard-test and practical-test prep hubs (4-part structure). */
+export function PrepHubView({ kind }: { kind: "hazard" | "practical" }) {
+  const profile = useStateProfile();
+  const hub = kind === "hazard" ? buildHazardHub(profile) : buildPracticalHub(profile);
   const { uiLang: lang } = useLang();
+  const { ts } = useStateCopy();
 
-  const officialLabel =
+  const officialLabel = ts(
     lang === "pt"
-      ? "Página oficial do DoT"
+      ? "Página oficial: {authority}"
       : lang === "es"
-        ? "Página oficial del DoT"
-        : "Official DoT page";
+        ? "Página oficial: {authority}"
+        : "Official {authority} page"
+  );
   const practiceLabel =
     lang === "pt"
       ? "Praticar a teórica"
@@ -70,12 +74,14 @@ export function PrepHubView({ hub }: { hub: PrepHub }) {
         </div>
 
         <div style={{ margin: "20px 0" }}>
-          <VerifiedBadge
-            lang={lang}
-            lastVerified={LAST_VERIFIED}
-            sourceUrl={hub.officialUrl}
-            reportContext={hub.kicker.en}
-          />
+          {hub.verifiedAt && (
+            <VerifiedBadge
+              lang={lang}
+              lastVerified={hub.verifiedAt}
+              sourceUrl={hub.officialUrl}
+              reportContext={hub.kicker.en}
+            />
+          )}
         </div>
 
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>

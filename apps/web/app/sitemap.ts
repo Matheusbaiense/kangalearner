@@ -9,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // ponytail: static content-revision date, not new Date() per request, a
   // lastModified that changes on every crawl is a meaningless freshness
   // signal to Google. Bump this when page content actually changes.
-  const now = new Date("2026-08-16T00:00:00Z");
+  const now = new Date("2026-12-28T00:00:00Z");
 
   const staticRoutes: MetadataRoute.Sitemap = [
     { url: base, lastModified: now, changeFrequency: "weekly", priority: 1.0 },

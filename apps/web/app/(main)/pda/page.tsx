@@ -1,5 +1,4 @@
 import { PrepHubView } from "@/components/journey/PrepHubView";
-import { PDA_HUB } from "@/lib/licenceJourney";
 import { pageMetadata } from "@/lib/pageMetadata";
 
 export const metadata = pageMetadata(
@@ -9,5 +8,5 @@ export const metadata = pageMetadata(
 );
 
 export default function PdaPage() {
-  return <PrepHubView hub={PDA_HUB} />;
+  return <PrepHubView kind="practical" />;
 }
