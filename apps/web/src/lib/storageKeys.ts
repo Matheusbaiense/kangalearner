@@ -13,6 +13,10 @@ export const SK = {
   licenceType: "kl-licence-type",
   // histórico local de simulados (guest) — alimenta o readiness do /today
   mockHistory: "kl-mock-history",
+  // id aleatório e anônimo dos eventos de uso (sem relação com a conta)
+  anonId: "kl-anon-id",
+  // prefixo: último dia em que cada evento diário foi enviado
+  usageSent: "kl-usage-sent",
   // chave do site estático (usado apenas em migrateLocalAttempts)
   legacyByState: "kl-answered-by-state-v2"
 } as const;

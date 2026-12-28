@@ -27,6 +27,7 @@ Run each file **in numeric order** in **Supabase Dashboard → SQL Editor**. Run
 | 032 | `032_protect_profile_sensitive_columns.sql` | Colunas sensíveis de profiles (**não aplicada**) |
 | 033 | `033_revoke_marketplace_client_grants.sql` | Revoke marketplace grants (**não aplicada**) |
 | 034 | `034_rls_policy_hygiene.sql` | Hygiene RLS (**não aplicada**) |
+| 038 | `038_product_events.sql` | Eventos anônimos de uso + RPCs do admin |
 
 ## After running all migrations
 

@@ -16,6 +16,7 @@ import { recordMockAnswers } from "@/lib/localProgress";
 import { SK } from "@/lib/storageKeys";
 import { syncGuestProgress } from "@/lib/syncGuestProgress";
 import { safeParseJson } from "@/lib/safeParseJson";
+import { track } from "@/lib/track";
 import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
 import { awardXp, XP_PER_MOCK_PASS, XP_PER_MOCK_COMPLETE } from "@/lib/gamification/progress";
@@ -123,6 +124,7 @@ export default function MockTestResultsPage() {
         session.completedAtIso
       );
       void syncGuestProgress();
+      track("mock_finished", { state: session.cfg.state, passed: scored.pass });
     } catch {}
   }, [session, scored, QUESTIONS]);
 

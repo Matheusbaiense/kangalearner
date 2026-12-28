@@ -177,6 +177,34 @@ export type Database = {
         };
         Relationships: [];
       };
+      product_events: {
+        Row: {
+          anon_id: string;
+          created_at: string;
+          event: string;
+          id: number;
+          passed: boolean | null;
+          signed_in: boolean;
+          state: string | null;
+        };
+        Insert: {
+          anon_id: string;
+          created_at?: string;
+          event: string;
+          passed?: boolean | null;
+          signed_in?: boolean;
+          state?: string | null;
+        };
+        Update: {
+          anon_id?: string;
+          created_at?: string;
+          event?: string;
+          passed?: boolean | null;
+          signed_in?: boolean;
+          state?: string | null;
+        };
+        Relationships: [];
+      };
       question_attempts: {
         Row: {
           answered_at: string;
@@ -327,6 +355,16 @@ export type Database = {
     };
     Functions: {
       get_active_users_count: { Args: { since_ts: string }; Returns: number };
+      get_admin_usage: { Args: { p_days: number }; Returns: Json };
+      get_admin_user_activity: {
+        Args: { p_user_ids: string[] };
+        Returns: {
+          answers: number;
+          last_activity: string | null;
+          mocks: number;
+          user_id: string;
+        }[];
+      };
       get_country_breakdown: {
         Args: { limit_n?: number };
         Returns: {

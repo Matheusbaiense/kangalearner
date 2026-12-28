@@ -19,6 +19,9 @@ import {
 } from "./migrateLocalAttempts";
 import { readStoredState } from "./stateSelection";
 import { createClient } from "./supabase/client";
+import { track } from "./track";
+
+const DAY_MS = 86_400_000;
 
 type Supabase = ReturnType<typeof createClient>;
 
@@ -116,8 +119,11 @@ async function syncSaved(supabase: Supabase, uid: string, isFirstRun: boolean) {
 async function runSync() {
   const supabase = createClient();
   const { data } = await supabase.auth.getSession();
-  const uid = data.session?.user.id;
-  if (!uid) return;
+  const user = data.session?.user;
+  if (!user) return;
+  const uid = user.id;
+  // Every signed-in page load passes here, so this covers email and Google signups.
+  if (Date.now() - Date.parse(user.created_at) < DAY_MS) track("signup");
 
   claimProgress(uid);
   const isFirstRun = sessionStorage.getItem(SYNC_DONE) !== uid;

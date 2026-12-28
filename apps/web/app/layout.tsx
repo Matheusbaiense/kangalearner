@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { LangProvider } from "@/contexts/LangContext";
 import { WWW_REDIRECT_SCRIPT } from "@/lib/wwwRedirect";
+import { TrackVisit } from "@/components/TrackVisit";
 import "./globals.css";
 
 // Self-hosted: next/font/google fetches at build time and failed CI intermittently.
@@ -129,6 +130,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             })
           }}
         />
+        <TrackVisit />
         <LangProvider>{children}</LangProvider>
       </body>
     </html>
