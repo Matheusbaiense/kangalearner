@@ -398,7 +398,7 @@ export default function MockTestSessionPage() {
                   decoding="async"
                 />
               ) : null}
-              {capLabel ? <div className="img-cap">{capLabel}</div> : null}
+              {capLabel && reveal && chosen ? <div className="img-cap">{capLabel}</div> : null}
             </div>
           );
         })()}

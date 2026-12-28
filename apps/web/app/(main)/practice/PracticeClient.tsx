@@ -174,7 +174,8 @@ const QuizCard = memo(
                   decoding="async"
                 />
               ) : null}
-              {capLabel ? <div className="img-cap">{capLabel}</div> : null}
+              {/* legenda só depois de responder: várias entregam a resposta */}
+              {capLabel && state ? <div className="img-cap">{capLabel}</div> : null}
             </div>
           );
         })()}
