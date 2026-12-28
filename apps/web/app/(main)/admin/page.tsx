@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { parseApiError, readApiOkData } from "@/lib/api/envelope";
 import type { UsageByPeriod } from "@/lib/adminUsage";
 import { UsagePanel } from "./UsagePanel";
@@ -524,7 +525,9 @@ export default function AdminPage() {
                                 {(u.display_name ?? u.email ?? "?")[0].toUpperCase()}
                               </div>
                               <div>
-                                <div className="admin-user-name">{u.display_name ?? "—"}</div>
+                                <Link href={`/admin/users/${u.id}`} className="admin-user-name">
+                                  {u.display_name ?? "View user"} →
+                                </Link>
                                 <div className="admin-user-email">
                                   {u.email ?? u.id.slice(0, 8)}
                                 </div>
