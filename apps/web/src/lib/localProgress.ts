@@ -98,6 +98,23 @@ export function markSynced(uploaded: Answered): void {
   if (confirmed.length > 0) writeAnswered({ ...answered, ...Object.fromEntries(confirmed) });
 }
 
+/**
+ * Adds a finished mock to the practice progress, so its mistakes show up under
+ * "wrong". Call once per mock: each call creates new attempts.
+ */
+export function recordMockAnswers(
+  rows: { qid: string; category?: string; chosen: string | null; correct: boolean }[],
+  state: string,
+  at: string
+): boolean {
+  const answers = rows.flatMap(({ qid, category, chosen, correct }): [string, AnswerRecord][] =>
+    chosen === null
+      ? []
+      : [[qid, { chosen, correct, attemptId: crypto.randomUUID(), state, category, at }]]
+  );
+  return writeAnswered({ ...readAnswered(), ...Object.fromEntries(answers) });
+}
+
 /** Stores the saved list. Returns true when the change must also reach the server. */
 export function storeSavedToggle(saved: string[], qid: string, isSaved: boolean): boolean {
   write(SK.saved, saved);

@@ -163,9 +163,9 @@ const FAQS = [
       es: "¿En qué se diferencia el simulacro del modo práctica?"
     },
     a: {
-      en: "The mock test picks 30 random questions and simulates the real exam. Practice mode lets you filter by topic, review wrong answers, and study at your own pace.",
-      pt: "O simulado seleciona 30 questões aleatórias e simula a prova real. O modo de prática permite filtrar por tópico, revisar respostas erradas e estudar no seu ritmo.",
-      es: "El simulacro selecciona 30 preguntas aleatorias y simula el examen real. El modo práctica te permite filtrar por tema, revisar respuestas incorrectas y estudiar a tu ritmo."
+      en: "The mock test picks random questions, with the same number of questions and pass mark as your state's car test. Practice mode lets you filter by topic, review wrong answers, and study at your own pace.",
+      pt: "O simulado seleciona questões aleatórias, com o mesmo número de questões e nota de corte da prova de carro do seu estado. O modo de prática permite filtrar por tópico, revisar respostas erradas e estudar no seu ritmo.",
+      es: "El simulacro selecciona preguntas aleatorias, con el mismo número de preguntas y puntaje mínimo que el examen de auto de tu estado. El modo práctica te permite filtrar por tema, revisar respuestas incorrectas y estudiar a tu ritmo."
     }
   },
   {
@@ -184,7 +184,7 @@ const FAQS = [
 
 /* ── Hero photos: estradas australianas reais (Unsplash, uso livre) ── */
 function HeroPhotos({ lang }: { lang: UiLang }) {
-  const passChip = { en: "Passed, 24/30", pt: "Aprovado, 24/30", es: "Aprobado, 24/30" };
+  const passChip = { en: "Mock test passed", pt: "Aprovado no simulado", es: "Simulacro aprobado" };
   const streakChip = { en: "3-day streak", pt: "3 dias seguidos", es: "3 días seguidos" };
   const signAlt = {
     en: "Kangaroo road sign on an Australian highway",

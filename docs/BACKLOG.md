@@ -37,7 +37,7 @@ These items are not code changes in the web/mobile app, but they block a safe wi
 
 ## Important Follow-Ups
 
-- [~] **Sentry observability**: DSN Production recriado (95 chars). Client `flush() true`. `GET /api/sentry-test` em prod → 500 (2026-08-25). Aceite 0.5 só com os dois eventos visíveis no dashboard (login do dono). Remover a rota depois. Sem colar DSN.
+- [~] **Sentry observability**: DSN Production recriado (95 chars). Client `flush() true`. Rota temporária de teste server removida (tinha dado 500 em prod, 2026-08-25). Aceite 0.5 só com os dois eventos visíveis no dashboard (login do dono). Sem colar DSN.
 - [x] **Branch protection**: `main` now requires the GitHub Actions status check `build` before merging (configured via `gh api` on 2026-06-01).
 - [~] **Staging environment**: projeto `kangalearner-staging` (ref `zlsaerfsrfyxpbpxorwo`); **001–034 + smoke RLS 7/7** (2026-08-18). Fixtures `smoke-a@` / `smoke-b@` (B admin). Preview: `NEXT_PUBLIC_SUPABASE_*` → staging (Claude 2026-08-19). Falta `SUPABASE_SERVICE_ROLE_KEY` em Preview (dono cola).
 - [ ] **Per-state Learn content**: the Learn topics are now jurisdiction-aware through `{token}` placeholders resolved by `packages/core/src/data/stateProfiles.ts`, but two gaps remain. (1) `towing-rules` is scoped to `states: ["WA"]` because learner towing rules differ (the NT allows it, WA does not), so 7 jurisdictions see 19 topics instead of 20 — write per-state versions to restore it. (2) `demerit-points`, `mobile-phones` and `school-zones` were generalised to what is true nationally plus a "check {authority}" pointer; per-state thresholds, fines and school-zone hours would make them concrete again.

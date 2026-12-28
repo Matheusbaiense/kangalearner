@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AU_STATE_OPTIONS, fisherYatesSlice, WA_PASS_THRESHOLD, type Question } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { useLang } from "@/contexts/LangContext";
+import { answerFeedback } from "@/lib/questionA11y";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { tx, type UiLang } from "@/lib/i18n";
 import { useGameProgress } from "@/hooks/useGameProgress";
@@ -348,6 +349,10 @@ function QuizStep({
             );
           })}
         </div>
+
+        <p className="sr-only" role="status">
+          {picked && answerFeedback(q, picked, lang)}
+        </p>
 
         {picked && expText && (
           <div className="answer show">

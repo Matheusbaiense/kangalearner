@@ -12,7 +12,9 @@ import { useLang } from "@/contexts/LangContext";
 import { AuthNudge } from "@/components/ui/AuthNudge";
 import { ReadinessCard } from "@/components/ReadinessCard";
 import { createClient } from "@/lib/supabase/client";
+import { recordMockAnswers } from "@/lib/localProgress";
 import { SK } from "@/lib/storageKeys";
+import { syncGuestProgress } from "@/lib/syncGuestProgress";
 import { safeParseJson } from "@/lib/safeParseJson";
 import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
@@ -87,11 +89,13 @@ export default function MockTestResultsPage() {
     return { rows, total, score, pct, pass, format, required };
   }, [session, QUESTIONS, questionsLoading]);
 
-  /* Award guest XP + append to the local mock history, once per completed
-     session (guarded by completedAtIso). The history feeds /today's readiness
+  /* Award guest XP + append to the local mock history + add the answers to the
+     practice progress, once per completed session (guarded by completedAtIso).
+     The history feeds /today's readiness
      for guests; signed-in users get the server-side version on the dashboard. */
   useEffect(() => {
-    if (!session?.completedAtIso || !scored) return;
+    // No questions means they failed to load: nothing was really scored.
+    if (!session?.completedAtIso || !scored || QUESTIONS.length === 0) return;
     try {
       const KEY = "kl-mock-xp-awarded";
       if (localStorage.getItem(KEY) === session.completedAtIso) return;
@@ -111,8 +115,16 @@ export default function MockTestResultsPage() {
       ].slice(0, 10);
       localStorage.setItem(SK.mockHistory, JSON.stringify(next));
       localStorage.setItem(KEY, session.completedAtIso);
+      recordMockAnswers(
+        scored.rows.flatMap(({ qid, q, chosen, ok }) =>
+          q ? [{ qid, category: q.cat, chosen, correct: ok }] : []
+        ),
+        session.cfg.state,
+        session.completedAtIso
+      );
+      void syncGuestProgress();
     } catch {}
-  }, [session, scored]);
+  }, [session, scored, QUESTIONS]);
 
   /* Readiness recomputed with the mock just taken + local practice history,
      restricted to the pool of this mock (state + licence type), mirroring the
@@ -133,7 +145,9 @@ export default function MockTestResultsPage() {
           ? q.licenceType === "motorcycle"
           : q.licenceType !== "motorcycle")
     );
-    const byId = new Map(bank.map((q) => [q.id, q]));
+    // This mock is counted from scored.rows; its answers may already be in `local`.
+    const inMock = new Set(session.qids);
+    const byId = new Map(bank.filter((q) => !inMock.has(q.id)).map((q) => [q.id, q]));
     const catMap = new Map<string, { correct: number; total: number }>();
     const bump = (cat: string, ok: boolean) => {
       const entry = catMap.get(cat) ?? { correct: 0, total: 0 };
@@ -182,6 +196,7 @@ export default function MockTestResultsPage() {
           score: scored.score,
           total: scored.total,
           mode: session.cfg.mode,
+          licenceType: session.cfg.licenceType,
           source: "web"
         }),
         signal: ctrl ? ctrl.signal : undefined

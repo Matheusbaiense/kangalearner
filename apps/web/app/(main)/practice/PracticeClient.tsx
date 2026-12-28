@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { CATEGORIES, WA_PASS_THRESHOLD, type Question } from "@kanga/core";
 import { practiceQueryHref } from "@/lib/practiceCat";
 import { useQuestions } from "@/hooks/useQuestions";
+import { answerFeedback, questionImageAlt } from "@/lib/questionA11y";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { Icons } from "@/components/icons";
 import { Kanga } from "@/components/brand/Kanga";
@@ -166,7 +167,12 @@ const QuizCard = memo(
           return (
             <div className="sign-box">
               {signSrc ? (
-                <img src={signSrc} alt={capLabel ?? "Road sign"} loading="lazy" decoding="async" />
+                <img
+                  src={signSrc}
+                  alt={questionImageAlt(q, lang)}
+                  loading="lazy"
+                  decoding="async"
+                />
               ) : null}
               {capLabel ? <div className="img-cap">{capLabel}</div> : null}
             </div>
@@ -364,6 +370,9 @@ export function PracticeClient({
   const [answered, setAnswered] = useState<Answered>({});
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [syncError, setSyncError] = useState(false);
+  // Screen reader feedback for the last answer. One region for the whole list, so it
+  // survives the card leaving the "unanswered" filter.
+  const [lastPicked, setLastPicked] = useState<{ q: Question; chosen: string } | null>(null);
   const lastFailedAttempt = useRef<{ qid: string; rec: AnswerRecord } | null>(null);
   // Answers as they were when "wrong" mode was opened: those questions are listed
   // unanswered, and stay listed after a retry until the mode changes or reloads.
@@ -543,6 +552,7 @@ export function PracticeClient({
       };
       shownRef.current = { ...shownRef.current, [qid]: rec };
       setAnswered((prev) => ({ ...prev, [qid]: rec }));
+      setLastPicked({ q, chosen: letter });
       // Storage also carries the `synced` flags, so extend it instead of overwriting.
       writeAnswered({ ...readAnswered(), [qid]: rec });
 
@@ -573,6 +583,7 @@ export function PracticeClient({
     resetAnswered();
     setAnswered({});
     setWrongBase({});
+    setLastPicked(null);
   }
 
   /* ── Change mode / topic (keep the URL in sync) ── */
@@ -713,6 +724,13 @@ export function PracticeClient({
 
           {/* ── CENTER: QUIZ ── */}
           <section className="panel quiz-panel">
+            <p className="sr-only" role="status">
+              {lastPicked && (
+                <span key={lastPicked.q.id}>
+                  {answerFeedback(lastPicked.q, lastPicked.chosen, lang)}
+                </span>
+              )}
+            </p>
             <StudyView
               grouped={grouped}
               lang={lang}
