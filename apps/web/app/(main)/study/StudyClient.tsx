@@ -7,7 +7,7 @@ import { useQuestions } from "@/hooks/useQuestions";
 import { useGameProgress } from "@/hooks/useGameProgress";
 import { useLang } from "@/contexts/LangContext";
 import { DailyProgress } from "@/components/gamification/DailyProgress";
-import { XP_PER_CORRECT, isoToday, readProgress } from "@/lib/gamification/progress";
+import { XP_PER_CORRECT, isoToday, levelFromXp, readProgress } from "@/lib/gamification/progress";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { signSrcFor } from "@/lib/signSrc";
 import { tx, type UiLang } from "@/lib/i18n";
@@ -17,7 +17,8 @@ import { buildSession, readSrs, recordAnswer, requeue } from "@/lib/study/srs";
 import { readAnswered } from "@/lib/localProgress";
 import { syncGuestProgress } from "@/lib/syncGuestProgress";
 import { track } from "@/lib/track";
-import { badges, type BadgeId } from "@/lib/study/insights";
+import { badges, trail, type BadgeId } from "@/lib/study/insights";
+import { learnerPool } from "@/lib/study/pool";
 import { BADGE_ICON, BADGE_NAME } from "@/lib/study/badgeCopy";
 import { safeParseJson } from "@/lib/safeParseJson";
 import { SK } from "@/lib/storageKeys";
@@ -40,6 +41,9 @@ const COPY = {
     another: "New session",
     back: "Back to practice",
     stats: "See my performance",
+    trail: "Learning trail",
+    stars: (n: number) => `+${n} ${n === 1 ? "star" : "stars"}`,
+    levelUp: (n: number, title: string) => `Level up! Level ${n}: ${title}`,
     unlocked: "Achievement unlocked",
     empty: "No mistakes waiting. Nice work!"
   },
@@ -61,6 +65,9 @@ const COPY = {
     another: "Nova sessão",
     back: "Voltar à prática",
     stats: "Ver meu desempenho",
+    trail: "Trilha de aprendizado",
+    stars: (n: number) => `+${n} ${n === 1 ? "estrela" : "estrelas"}`,
+    levelUp: (n: number, title: string) => `Subiu de nível! Nível ${n}: ${title}`,
     unlocked: "Conquista desbloqueada",
     empty: "Nenhum erro pendente. Muito bem!"
   },
@@ -81,6 +88,9 @@ const COPY = {
     another: "Nueva sesión",
     back: "Volver a la práctica",
     stats: "Ver mi rendimiento",
+    trail: "Ruta de aprendizaje",
+    stars: (n: number) => `+${n} ${n === 1 ? "estrella" : "estrellas"}`,
+    levelUp: (n: number, title: string) => `¡Subiste de nivel! Nivel ${n}: ${title}`,
     unlocked: "Logro desbloqueado",
     empty: "No hay errores pendientes. ¡Muy bien!"
   }
@@ -107,6 +117,9 @@ function unlockedNow(): BadgeId[] {
     .map((b) => b.id);
 }
 
+const starCount = (bank: Question[]) =>
+  trail(bank, readSrs(), readAnswered()).reduce((n, s) => n + s.stars, 0);
+
 export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: boolean }) {
   const { questions, loading, error } = useQuestions();
   const state = useStateCode();
@@ -119,6 +132,8 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
   const [round, setRound] = useState(0);
   /* Badges already held when the round began, to celebrate only the new ones. */
   const held = useRef<Set<BadgeId>>(new Set());
+  /* Stars and XP at the start of the round, to show what this round earned. */
+  const start = useRef({ xp: 0, stars: 0 });
 
   useEffect(() => {
     const load = () => setLicenceType(readStoredLicenceType());
@@ -127,21 +142,21 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
     return () => window.removeEventListener(LICENCE_CHANGED_EVENT, load);
   }, []);
 
+  const bank = useMemo(
+    () => learnerPool(questions, state, licenceType),
+    [questions, state, licenceType]
+  );
   const byId = useMemo(() => {
-    const pool = questions.filter(
-      (q) =>
-        q.states.includes(state) &&
-        (q.licenceType === "motorcycle") === (licenceType === "motorcycle") &&
-        (cat === "all" || q.cat === cat)
-    );
+    const pool = bank.filter((q) => cat === "all" || q.cat === cat);
     return new Map(pool.map((q) => [q.id, q]));
-  }, [questions, state, licenceType, cat]);
+  }, [bank, cat]);
 
   /* Built once per pool/round: answering must not reshuffle the queue. */
   useEffect(() => {
     // `state` starts at the SSR default; wait until it matches the stored one.
     if (loading || state !== readStoredState()) return;
     held.current = new Set(unlockedNow());
+    start.current = { xp: readProgress().totalXp, stars: starCount(bank) };
     setSession({
       queue: buildSession({
         ids: [...byId.keys()],
@@ -156,7 +171,7 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
       mastered: [],
       combo: 0
     });
-  }, [byId, loading, state, onlyMistakes, round]);
+  }, [byId, bank, loading, state, onlyMistakes, round]);
 
   const q = session ? byId.get(session.queue[session.pos]) : undefined;
 
@@ -207,7 +222,7 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
   if (error) {
     return (
       <main className="app-page">
-        <div className="container section-pad" style={{ maxWidth: 680 }}>
+        <div className="container section-pad study-page" style={{ maxWidth: 680 }}>
           <p role="alert">{error}</p>
           <button type="button" className="btn btn-primary" onClick={() => location.reload()}>
             {s.retry}
@@ -230,7 +245,7 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
 
   return (
     <main className="app-page">
-      <div className="container section-pad" style={{ maxWidth: 680 }}>
+      <div className="container section-pad study-page" style={{ maxWidth: 680 }}>
         <h1 className="page-title">
           {heading}
           {catLabel ? ` · ${catLabel}` : ""}
@@ -282,6 +297,16 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
                       {BADGE_ICON[id]} {c.unlocked}: {BADGE_NAME[lang][id]}
                     </p>
                   ))}
+                <Earned
+                  xp={progress.totalXp - start.current.xp}
+                  stars={starCount(bank) - start.current.stars}
+                  level={
+                    levelFromXp(progress.totalXp).level > levelFromXp(start.current.xp).level
+                      ? levelFromXp(progress.totalXp)
+                      : null
+                  }
+                  c={c}
+                />
                 <Summary session={session} byId={byId} lang={lang} c={c} />
               </>
             )}
@@ -291,6 +316,9 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
                   {c.another}
                 </button>
               )}
+              <Link href="/study/trail" className="btn-outline">
+                {c.trail}
+              </Link>
               <Link href="/study/stats" className="btn-outline">
                 {c.stats}
               </Link>
@@ -399,6 +427,27 @@ function QuestionStep({
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+function Earned({
+  xp,
+  stars,
+  level,
+  c
+}: {
+  xp: number;
+  stars: number;
+  level: { level: number; title: string } | null;
+  c: (typeof COPY)[UiLang];
+}) {
+  if (xp <= 0 && stars <= 0) return null;
+  return (
+    <div role="status" className="study-verdict">
+      {xp > 0 && <span>+{xp} XP </span>}
+      {stars > 0 && <span>· ⭐ {c.stars(stars)}</span>}
+      {level && <p>🎉 {c.levelUp(level.level, level.title)}</p>}
     </div>
   );
 }

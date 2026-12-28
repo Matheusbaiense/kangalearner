@@ -66,6 +66,9 @@ export function Footer() {
               <Link href="/resources">{s.resources}</Link>
             </li>
             <li>
+              <Link href="/blog">{s.blog}</Link>
+            </li>
+            <li>
               <Link href="/#faq">{s.faqTitle}</Link>
             </li>
           </ul>

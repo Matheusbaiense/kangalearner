@@ -160,7 +160,7 @@ export function StatsClient() {
 
   return (
     <main className="app-page">
-      <div className="container section-pad stats" style={{ maxWidth: 720 }}>
+      <div className="container section-pad study-page stats" style={{ maxWidth: 720 }}>
         <div>
           <h1 className="page-title">{c.title}</h1>
           <p className="page-sub">{c.sub}</p>

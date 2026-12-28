@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { Question } from "@kanga/core";
 import { EMPTY_PROGRESS } from "@/lib/gamification/progress";
-import { accuracy, badges, categoryScores, dailyMissions, mostMissed } from "./insights";
+import {
+  accuracy,
+  badges,
+  categoryScores,
+  dailyMissions,
+  mostMissed,
+  nextStop,
+  trail
+} from "./insights";
 import { logDay, schedule } from "./srs";
 
 const TODAY = "2026-12-28";
@@ -43,5 +51,30 @@ describe("insights", () => {
     });
     const done = list.filter((b) => b.value === b.target).map((b) => b.id);
     expect(done).toEqual(["first", "streak3", "mock"]);
+  });
+});
+
+describe("trail", () => {
+  const bank = Array.from({ length: 20 }, (_, i) => ({ id: `q${i}`, cat: "Speed Limits" }));
+  const learn = (n: number) =>
+    Object.fromEntries(bank.slice(0, n).map((q) => [q.id, { box: 1, due: "2026-01-01" }]));
+  const stop = (n: number) => trail(bank as never, learn(n), {})[0];
+
+  it("gives stars at 5, half and 90% of the topic", () => {
+    expect([4, 5, 10, 18].map((n) => stop(n).stars)).toEqual([0, 1, 2, 3]);
+    expect(stop(5).goal).toBe(10);
+  });
+
+  it("does not count a question missed since", () => {
+    const srs = { q0: { box: 0, due: "2026-01-01" } };
+    expect(trail(bank as never, srs, { q0: { chosen: "A", correct: true } })[0].learned).toBe(0);
+  });
+
+  it("recommends the stop with the fewest stars", () => {
+    const stops = [
+      { cat: "a", total: 9, learned: 5, stars: 1, goal: 6 },
+      { cat: "b", total: 9, learned: 0, stars: 0, goal: 5 }
+    ];
+    expect(nextStop(stops)?.cat).toBe("b");
   });
 });

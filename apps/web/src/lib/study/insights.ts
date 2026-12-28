@@ -2,7 +2,7 @@
  * Personal analysis and achievements, derived from what is already on this
  * device. Nothing here is stored: badges and missions are recomputed.
  */
-import { WA_PASS_THRESHOLD, type Question } from "@kanga/core";
+import { CATEGORIES, WA_PASS_THRESHOLD, type Question } from "@kanga/core";
 import type { GameProgress } from "@/lib/gamification/progress";
 import { addDays, type AnsweredMap, type DailyMap, type SrsMap } from "@/lib/study/srs";
 
@@ -105,4 +105,36 @@ export function badges({
     goal("memory", cards.filter((c) => c.box >= 3).length, 25),
     goal("mock", mocks.filter((m) => m.score / m.total >= WA_PASS_THRESHOLD).length, 1)
   ];
+}
+
+export interface Stop {
+  cat: string;
+  total: number;
+  /** Questions answered right at least once and not missed since. */
+  learned: number;
+  stars: number;
+  /** Learned count that earns the next star (the pool size once all three are held). */
+  goal: number;
+}
+
+/** One stop per category, in syllabus order. The first star is deliberately cheap. */
+export function trail(bank: Question[], srs: SrsMap, answered: AnsweredMap): Stop[] {
+  return CATEGORIES.flatMap(({ key }) => {
+    const qs = bank.filter((q) => q.cat === key);
+    const total = qs.length;
+    if (!total) return [];
+    const learned = qs.filter((q) =>
+      srs[q.id] ? srs[q.id].box > 0 : answered[q.id]?.correct === true
+    ).length;
+    const goals = [Math.min(5, total), Math.ceil(total * 0.5), Math.ceil(total * 0.9)].map((g, i) =>
+      Math.max(g, Math.min(5 + i, total))
+    );
+    const stars = goals.filter((g) => learned >= g).length;
+    return [{ cat: key, total, learned, stars, goal: goals[stars] ?? total }];
+  });
+}
+
+/** Where to go next: the first untouched star, then the weakest stop. */
+export function nextStop(stops: Stop[]): Stop | undefined {
+  return [...stops].sort((a, b) => a.stars - b.stars).find((s) => s.stars < 3);
 }
