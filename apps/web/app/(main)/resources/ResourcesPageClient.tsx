@@ -570,19 +570,19 @@ const copy = {
   checklistItems: {
     en: [
       "Confirm current fees, booking details and ID requirements with {authority}.",
-      "Practise all topics, then take at least one full 30-question mock test.",
+      "Practise all topics, then take at least one full mock test.",
       "Review wrong and saved questions instead of only doing new ones.",
       "Arrive early, rested and without relying on your phone in the test room."
     ],
     pt: [
       "Confirme taxas, detalhes do agendamento e documentos exigidos no {authority}.",
-      "Pratique todos os tópicos e faça pelo menos um simulado completo de 30 perguntas.",
+      "Pratique todos os tópicos e faça pelo menos um simulado completo.",
       "Revise erradas e salvas em vez de fazer apenas perguntas novas.",
       "Chegue cedo, descansado e sem depender do celular na sala da prova."
     ],
     es: [
       "Confirma tarifas, detalles de reserva y documentos requeridos en {authority}.",
-      "Practica todos los temas y haz al menos un simulacro completo de 30 preguntas.",
+      "Practica todos los temas y haz al menos un simulacro completo.",
       "Revisa preguntas incorrectas y guardadas en lugar de hacer solo nuevas.",
       "Llega temprano, descansado y sin depender del celular en la sala del examen."
     ]

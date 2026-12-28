@@ -130,7 +130,7 @@ export const t = {
     feat2Title: "Practice",
     feat2Sub: "Answer questions filtered by category and difficulty.",
     feat3Title: "Mock Test",
-    feat3Sub: "Simulate the official 30-question learner test.",
+    feat3Sub: "Same question count and pass mark as your state's car test.",
     feat4Title: "Progress",
     feat4Sub: "See your accuracy by category and review mistakes.",
     // Trust
@@ -170,7 +170,6 @@ export const t = {
     howStep2Label: "Practice",
     howStep2Desc: "Answer exam-style questions filtered by category",
     howStep3Label: "Mock Test",
-    howStep3Desc: "Simulate the official 30-question learner test",
     // How it works section (M2.2)
     howItWorksTitle: "How it works",
     sectionEyebrowHow: "Get started",
@@ -649,7 +648,7 @@ export const t = {
     feat2Title: "Praticar",
     feat2Sub: "Responda perguntas filtradas por categoria e dificuldade.",
     feat3Title: "Simulado",
-    feat3Sub: "Simule a prova oficial de learner com 30 questões.",
+    feat3Sub: "Mesmo número de questões e nota de corte da prova de carro do seu estado.",
     feat4Title: "Progresso",
     feat4Sub: "Veja sua taxa de acerto por categoria e revise os erros.",
     // Trust
@@ -689,7 +688,6 @@ export const t = {
     howStep2Label: "Praticar",
     howStep2Desc: "Responda perguntas no formato do exame filtradas por categoria",
     howStep3Label: "Simulado",
-    howStep3Desc: "Simule a prova oficial de 30 questões do learner",
     howItWorksTitle: "Como funciona",
     sectionEyebrowHow: "Comece aqui",
     sectionEyebrowTrust: "Por que o KangaLearner",
@@ -1175,7 +1173,7 @@ export const t = {
     feat2Title: "Practicar",
     feat2Sub: "Responde preguntas filtradas por categoría y dificultad.",
     feat3Title: "Simulacro",
-    feat3Sub: "Simula el examen oficial learner con 30 preguntas.",
+    feat3Sub: "Mismo número de preguntas y puntaje mínimo que el examen de auto de tu estado.",
     feat4Title: "Progreso",
     feat4Sub: "Ve tu tasa de aciertos por categoría y revisa los errores.",
     // Trust
@@ -1215,7 +1213,6 @@ export const t = {
     howStep2Label: "Practicar",
     howStep2Desc: "Responde preguntas estilo examen filtradas por categoría",
     howStep3Label: "Simulacro",
-    howStep3Desc: "Simula el examen oficial de 30 preguntas del learner",
     howItWorksTitle: "Cómo funciona",
     sectionEyebrowHow: "Empieza aquí",
     sectionEyebrowTrust: "Por qué KangaLearner",

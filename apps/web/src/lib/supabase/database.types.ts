@@ -43,6 +43,7 @@ export type Database = {
           completed_at: string;
           country: string;
           id: number;
+          licence_type: string;
           mode: string;
           passed: boolean;
           percent: number | null;
@@ -60,6 +61,7 @@ export type Database = {
           completed_at?: string;
           country?: string;
           id?: number;
+          licence_type?: string;
           mode: string;
           passed: boolean;
           percent?: number | null;
@@ -77,6 +79,7 @@ export type Database = {
           completed_at?: string;
           country?: string;
           id?: number;
+          licence_type?: string;
           mode?: string;
           passed?: boolean;
           percent?: number | null;

@@ -11,6 +11,7 @@ import {
   readAnswered,
   readSaved,
   readSavedPending,
+  recordMockAnswers,
   resetAnswered,
   storeSavedToggle,
   writeAnswered,
@@ -72,6 +73,28 @@ describe("markSynced", () => {
     markSynced({ q1: { chosen: "B", correct: true, attemptId: "2" } });
     expect(readAnswered().q1.synced).toBe(true);
   });
+});
+
+it("adds mock answers to the practice progress, skipping unanswered questions", () => {
+  writeAnswered({
+    q1: { chosen: "B", correct: true, attemptId: "1", synced: true },
+    q4: { chosen: "A", correct: true, attemptId: "4", synced: true }
+  });
+  const rows = [
+    { qid: "q1", category: "Speed Limits", chosen: "A", correct: false },
+    { qid: "q2", category: "Speed Limits", chosen: "C", correct: true },
+    { qid: "q3", category: "Speed Limits", chosen: null, correct: false }
+  ];
+  recordMockAnswers(rows, "NSW", "2026-01-01T00:00:00Z");
+
+  const answered = readAnswered();
+  expect(Object.keys(answered).sort()).toEqual(["q1", "q2", "q4"]);
+  expect(answered.q1).toMatchObject({ chosen: "A", correct: false, state: "NSW" });
+  // New unsynced attempts with their own id: uploaded once, never merged with the old one.
+  expect(answered.q1.synced).toBeUndefined();
+  expect(answered.q1.attemptId).not.toBe("1");
+  expect(answered.q1.attemptId).not.toBe(answered.q2.attemptId);
+  expect(answered.q4.synced).toBe(true);
 });
 
 describe("answersSince", () => {

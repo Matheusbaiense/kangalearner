@@ -1,15 +1,9 @@
-import {
-  AU_STATE_OPTIONS,
-  WA_PASS_MIN_CORRECT,
-  WA_TOTAL_QUESTIONS,
-  fisherYatesSlice,
-  type AuStateCode
-} from "@kanga/core";
+import { AU_STATE_OPTIONS, fisherYatesSlice, getMockFormat, type AuStateCode } from "@kanga/core";
 import { CATEGORIES, type Category, type Question } from "@kanga/core";
 import { QUESTIONS } from "@kanga/core/data/questions";
 import { tx, type UiLang } from "./i18n";
 
-export { AU_STATE_OPTIONS, CATEGORIES, QUESTIONS, WA_PASS_MIN_CORRECT, WA_TOTAL_QUESTIONS };
+export { AU_STATE_OPTIONS, CATEGORIES, QUESTIONS };
 export { tx };
 export type { AuStateCode, Question };
 
@@ -70,7 +64,10 @@ export function scoreAnswers(qids: string[], answers: Record<string, string>): n
   }, 0);
 }
 
-export function buildMockQuestionIds(state: AuStateCode, count = WA_TOTAL_QUESTIONS): string[] {
+export function buildMockQuestionIds(
+  state: AuStateCode,
+  count = getMockFormat(state).questions
+): string[] {
   return fisherYatesSlice(
     questionsForState(state).map((q) => q.id),
     count

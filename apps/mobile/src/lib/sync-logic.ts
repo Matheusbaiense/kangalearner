@@ -1,4 +1,4 @@
-import { SUPPORTED_COUNTRY, WA_PASS_THRESHOLD } from "@kanga/core";
+import { getMockFormat, mockMinCorrect, SUPPORTED_COUNTRY } from "@kanga/core";
 import type { AnswerRecord, MockSessionRecord } from "./questions";
 
 // Pure, dependency-free sync helpers. This module must NOT import AsyncStorage,
@@ -63,8 +63,9 @@ export function buildAttemptRow(userId: string, deviceId: string, item: AttemptI
   };
 }
 
-export function isMockPassed(score: number, total: number): boolean {
-  return total > 0 && score / total >= WA_PASS_THRESHOLD;
+/** Mobile mocks are always car, see questionsForState(). */
+export function isMockPassed(state: AnswerRecord["state"], score: number, total: number): boolean {
+  return total > 0 && score >= mockMinCorrect(getMockFormat(state), total);
 }
 
 export type MockRow = {
@@ -94,7 +95,7 @@ export function buildMockRow(userId: string, item: MockItem): MockRow {
     mode: p.mode,
     score: p.score,
     total: p.total,
-    passed: isMockPassed(p.score, p.total),
+    passed: isMockPassed(p.state, p.score, p.total),
     time_seconds: null,
     answers: p.answers,
     weak_categories: null,
