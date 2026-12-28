@@ -16,6 +16,11 @@ describe("stateTestInfo agrees with the core state profiles", () => {
       const profile = getStateProfile(info.code);
       expect(profile.code).toBe(info.code);
       expect(info.stateName).toBe(profile.name);
+      // null = not confirmed on an official page: count and pass mark both stay off.
+      if (info.examQuestions === null) {
+        expect(info.examPassMark).toBeNull();
+        return;
+      }
       expect(info.examQuestions).toBe(profile.totalQuestions);
       expect(info.examPassMark).not.toBeNull();
     });

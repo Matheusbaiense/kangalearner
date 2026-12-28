@@ -356,7 +356,6 @@ const WA_COMMUNITY_LINKS: Resource[] = [
 const NEWCOMER_LINKS: {
   href: string;
   icon: string;
-  waOnly?: boolean;
   label: Localized;
   desc: Localized;
 }[] = [
@@ -403,23 +402,25 @@ const NEWCOMER_LINKS: {
   {
     href: "/hpt",
     icon: "👁️",
-    waOnly: true,
-    label: { en: "HPT prep", pt: "Preparação HPT", es: "Preparación HPT" },
+    label: { en: "Hazard test prep", pt: "Preparação hazard test", es: "Preparación hazard test" },
     desc: {
-      en: "Hazard Perception Test",
-      pt: "Teste de Percepção de Risco",
-      es: "Test de Percepción de Peligros"
+      en: "Spot hazards before your Ps",
+      pt: "Perceba riscos antes dos Ps",
+      es: "Detecta riesgos antes de tus Ps"
     }
   },
   {
     href: "/pda",
     icon: "🚗",
-    waOnly: true,
-    label: { en: "PDA prep", pt: "Preparação PDA", es: "Preparación PDA" },
+    label: {
+      en: "Practical test prep",
+      pt: "Preparação prova prática",
+      es: "Preparación examen práctico"
+    },
     desc: {
-      en: "Practical Driving Assessment",
-      pt: "Avaliação Prática de Direção",
-      es: "Evaluación Práctica de Conducción"
+      en: "Your on-road driving test",
+      pt: "Sua prova de direção na via",
+      es: "Tu examen de conducción en vía"
     }
   },
   {
@@ -627,7 +628,6 @@ export function ResourcesPageClient() {
 
   const officialResources = buildOfficialResources(profile, res);
   const journey = buildJourney(res, lang);
-  const newcomerLinks = NEWCOMER_LINKS.filter((n) => !n.waOnly || profile.code === "WA");
 
   const heroStats: { value: string; label: Localized; Icon: LucideIcon }[] = [
     { value: String(profile.totalQuestions), label: copy.statQuestions, Icon: ClipboardCheck },
@@ -690,7 +690,7 @@ export function ResourcesPageClient() {
               gap: 12
             }}
           >
-            {newcomerLinks.map((n) => (
+            {NEWCOMER_LINKS.map((n) => (
               <Link key={n.href} href={n.href} className="overseas-country-card">
                 <span style={{ fontSize: "var(--text-xl)" }} aria-hidden>
                   {n.icon}

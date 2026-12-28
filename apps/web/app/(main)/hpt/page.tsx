@@ -1,5 +1,4 @@
 import { PrepHubView } from "@/components/journey/PrepHubView";
-import { HPT_HUB } from "@/lib/licenceJourney";
 import { pageMetadata } from "@/lib/pageMetadata";
 
 export const metadata = pageMetadata(
@@ -9,5 +8,5 @@ export const metadata = pageMetadata(
 );
 
 export default function HptPage() {
-  return <PrepHubView hub={HPT_HUB} />;
+  return <PrepHubView kind="hazard" />;
 }

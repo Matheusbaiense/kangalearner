@@ -6431,3 +6431,9 @@ html.exam-focus .site-footer {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* ── Mapa no hub /learner-test ── */
+.au-map-section {
+  max-width: 640px;
+  margin: 2rem auto 0.5rem;
+}
