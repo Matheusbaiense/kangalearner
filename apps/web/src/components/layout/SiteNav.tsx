@@ -23,6 +23,7 @@ import { clearProgressOnSignOut } from "@/lib/localProgress";
 const NAV_LINKS = [
   { href: "/", key: "home", exact: true },
   { href: "/learn", key: "learn" },
+  { href: "/study/trail", key: "trail" },
   { href: "/practice", key: "practice" },
   { href: "/mock-test", key: "mockTest" },
   { href: "/progress", key: "progress", requiresAuth: true },

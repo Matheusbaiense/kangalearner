@@ -128,11 +128,15 @@ describe("sign-out", () => {
     });
     storeSavedToggle(["s1"], "s1", true);
     localStorage.setItem(SK.mockHistory, "[1]");
+    localStorage.setItem(SK.srs, "{}");
+    localStorage.setItem(SK.daily, "{}");
 
     clearProgressOnSignOut();
     expect(readAnswered()).toEqual({});
     expect(readSaved()).toEqual([]);
     expect(localStorage.getItem(SK.mockHistory)).toBeNull();
+    expect(localStorage.getItem(SK.srs)).toBeNull();
+    expect(localStorage.getItem(SK.daily)).toBeNull();
 
     claimProgress("u2");
     expect(readAnswered()).toEqual({});
@@ -141,6 +145,8 @@ describe("sign-out", () => {
     expect(Object.keys(readAnswered())).toEqual(["q2"]);
     expect(readSaved()).toEqual(["s1"]);
     expect(localStorage.getItem(SK.mockHistory)).toBe("[1]");
+    expect(localStorage.getItem(SK.srs)).toBe("{}");
+    expect(localStorage.getItem(SK.daily)).toBe("{}");
     expect(progressOwner()).toBe("u1");
   });
 

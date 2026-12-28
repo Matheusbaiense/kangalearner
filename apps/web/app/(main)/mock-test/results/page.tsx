@@ -13,6 +13,7 @@ import { AuthNudge } from "@/components/ui/AuthNudge";
 import { ReadinessCard } from "@/components/ReadinessCard";
 import { createClient } from "@/lib/supabase/client";
 import { recordMockAnswers } from "@/lib/localProgress";
+import { scheduleReview } from "@/lib/study/srs";
 import { SK } from "@/lib/storageKeys";
 import { syncGuestProgress } from "@/lib/syncGuestProgress";
 import { safeParseJson } from "@/lib/safeParseJson";
@@ -36,6 +37,11 @@ const RESULT_MSG = {
   }
 };
 
+const STUDY_MISTAKES = {
+  en: "Train my mistakes →",
+  pt: "Treinar meus erros →",
+  es: "Entrenar mis errores →"
+};
 const TRY_AGAIN = { en: "Try again", pt: "Tentar de novo", es: "Intentar de nuevo" };
 const NEW_TEST = { en: "New mock test", pt: "Novo simulado", es: "Nuevo simulacro" };
 const CONTINUE = {
@@ -117,6 +123,8 @@ export default function MockTestResultsPage() {
       ].slice(0, 10);
       localStorage.setItem(SK.mockHistory, JSON.stringify(next));
       localStorage.setItem(KEY, session.completedAtIso);
+      // Before recordMockAnswers: scheduling reads the previous answer.
+      for (const r of scored.rows) scheduleReview(r.qid, r.ok);
       recordMockAnswers(
         scored.rows.flatMap(({ qid, q, chosen, ok }) =>
           q ? [{ qid, category: q.cat, chosen, correct: ok }] : []
@@ -322,10 +330,10 @@ export default function MockTestResultsPage() {
 
             <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
               <Link
-                href={scored.score < scored.total ? "/practice?mode=wrong" : "/practice"}
+                href={scored.score < scored.total ? "/study?mode=wrong" : "/practice"}
                 className="dash-cta"
               >
-                {CONTINUE[lang]}
+                {scored.score < scored.total ? STUDY_MISTAKES[lang] : CONTINUE[lang]}
               </Link>
               <Link href="/mock-test" className="btn btn-ghost-light">
                 {NEW_TEST[lang]}

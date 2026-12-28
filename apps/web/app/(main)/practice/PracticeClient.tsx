@@ -31,6 +31,7 @@ import { track } from "@/lib/track";
 import { pct } from "@/lib/percent";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
 import { useGameProgress } from "@/hooks/useGameProgress";
+import { scheduleReview } from "@/lib/study/srs";
 import { DailyProgress } from "@/components/gamification/DailyProgress";
 import { XP_PER_CORRECT } from "@/lib/gamification/progress";
 
@@ -348,6 +349,39 @@ function ScoreSidebar({
   );
 }
 
+/* ── Entry point to the one-question-at-a-time session ── */
+const STATS_LINK = {
+  en: "My performance and achievements",
+  pt: "Meu desempenho e conquistas",
+  es: "Mi rendimiento y logros"
+} as const;
+
+const STUDY_CTA = {
+  start: {
+    en: "Start a 10-question session",
+    pt: "Começar uma sessão de 10 questões",
+    es: "Empezar una sesión de 10 preguntas"
+  },
+  retry: {
+    en: "Try your mistakes again",
+    pt: "Tentar seus erros de novo",
+    es: "Vuelve a intentar tus errores"
+  },
+  sub: {
+    en: "One at a time. Missed questions come back until you get them.",
+    pt: "Uma por vez. O que você errar volta até acertar.",
+    es: "Una a la vez. Lo que falles vuelve hasta que lo aciertes."
+  }
+};
+
+function studyHref(mode: Mode, cat: string): string {
+  const params = new URLSearchParams();
+  if (mode === "wrong") params.set("mode", "wrong");
+  if (cat !== "all") params.set("cat", cat);
+  const qs = params.toString();
+  return qs ? `/study?${qs}` : "/study";
+}
+
 /* ── Main PracticeClient ── */
 export function PracticeClient({
   initialMode,
@@ -557,6 +591,7 @@ export function PracticeClient({
       shownRef.current = { ...shownRef.current, [qid]: rec };
       setAnswered((prev) => ({ ...prev, [qid]: rec }));
       setLastPicked({ q, chosen: letter });
+      scheduleReview(qid, correct); // before writeAnswered: it reads the previous answer
       // Storage also carries the `synced` flags, so extend it instead of overwriting.
       writeAnswered({ ...readAnswered(), [qid]: rec });
 
@@ -729,6 +764,16 @@ export function PracticeClient({
 
           {/* ── CENTER: QUIZ ── */}
           <section className="panel quiz-panel">
+            <Link href={studyHref(mode, cat)} className="study-cta">
+              <span>
+                <strong>{mode === "wrong" ? STUDY_CTA.retry[lang] : STUDY_CTA.start[lang]}</strong>
+                <span>{STUDY_CTA.sub[lang]}</span>
+              </span>
+              <span aria-hidden>→</span>
+            </Link>
+            <p style={{ marginBottom: 14 }}>
+              <Link href="/study/stats">{STATS_LINK[lang]} →</Link>
+            </p>
             <p className="sr-only" role="status">
               {lastPicked && (
                 <span key={lastPicked.q.id}>

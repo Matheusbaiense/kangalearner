@@ -38,7 +38,7 @@ export const PROGRESS_CHANGED_EVENT = "kanga:progress-changed";
 export const SYNC_DONE = "kanga-guest-sync-done";
 
 // Personal data with no server copy: set aside on sign-out, never dropped.
-const LOCAL_ONLY_KEYS = [SK.mockHistory, SK.gameProgress, SK.legacyByState];
+const LOCAL_ONLY_KEYS = [SK.mockHistory, SK.gameProgress, SK.legacyByState, SK.srs, SK.daily];
 const stashKey = (uid: string) => `kl-progress-stash:${uid}`;
 const resetKey = (uid: string) => `kl-progress-reset-at:${uid}`;
 
@@ -179,7 +179,7 @@ export function mergeServerAnswers(uid: string, rows: ServerAttempt[]): void {
 
 export function resetAnswered(): void {
   try {
-    localStorage.removeItem(SK.answered);
+    [SK.answered, SK.srs, SK.daily].forEach((key) => localStorage.removeItem(key));
     const uid = progressOwner();
     // Attempts stay in the account history; this stops the next sync restoring them here.
     if (uid) localStorage.setItem(resetKey(uid), new Date().toISOString());

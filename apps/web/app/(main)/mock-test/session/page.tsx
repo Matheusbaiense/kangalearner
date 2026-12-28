@@ -8,6 +8,7 @@ import { EXAM_SECONDS, remainingExamSeconds } from "@/lib/mock/examTimer";
 import { firstUnansweredIndex } from "@/lib/mock/firstUnansweredIndex";
 import { safeParseJson } from "@/lib/safeParseJson";
 import { answerFeedback, questionImageAlt } from "@/lib/questionA11y";
+import { signSrcFor } from "@/lib/signSrc";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { track } from "@/lib/track";
 import { useLang } from "@/contexts/LangContext";
@@ -15,13 +16,6 @@ import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
 
 type Cap = Record<string, string>;
-
-function signSrcFor(sign: string | undefined): string | null {
-  if (!sign) return null;
-  if (sign.startsWith("/")) return sign;
-  const legacySign = sign.match(/^assets\/icons\/signs\/(.+)$/);
-  return legacySign ? `/icons/signs/${legacySign[1]}` : null;
-}
 
 function formatTime(secs: number) {
   const m = Math.floor(secs / 60)

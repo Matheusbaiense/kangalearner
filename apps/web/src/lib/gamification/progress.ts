@@ -34,6 +34,8 @@ export interface GameProgress {
   /** XP earned on `todayDate` — resets each day */
   todayXp: number;
   todayDate: string | null;
+  /** Longest streak ever reached, so streak badges are never taken back. */
+  bestStreak?: number;
 }
 
 export const EMPTY_PROGRESS: GameProgress = {
@@ -111,6 +113,7 @@ export function applyXp(prev: GameProgress, xp: number, today: string = isoToday
   return {
     totalXp: prev.totalXp + xp,
     streakDays,
+    bestStreak: Math.max(prev.bestStreak ?? prev.streakDays, streakDays),
     lastActivityDate: today,
     todayXp,
     todayDate: today
