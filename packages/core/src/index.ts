@@ -71,6 +71,7 @@ export function normalizeAuState(value: string | null | undefined): AuStateCode 
 }
 
 export { fisherYatesSlice } from "./shuffle";
+export { buildMockIds } from "./mockBlueprint";
 
 export {
   STATE_PROFILES,

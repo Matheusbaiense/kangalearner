@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { fisherYatesSlice } from "@kanga/core";
+import { buildMockIds } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { EXAM_SECONDS, remainingExamSeconds } from "@/lib/mock/examTimer";
 import { firstUnansweredIndex } from "@/lib/mock/firstUnansweredIndex";
@@ -146,10 +146,7 @@ export default function MockTestSessionPage() {
     if (!cfg) return;
     if (session) return;
     if (questionPool.length === 0) return;
-    const ids = fisherYatesSlice(
-      questionPool.map((q) => q.id),
-      cfg.questions
-    );
+    const ids = buildMockIds(questionPool, cfg.questions, cfg.state, cfg.licenceType);
     const s: MockSession = {
       cfg,
       startedAtIso: new Date().toISOString(),
