@@ -1,11 +1,10 @@
+import { getMockFormat, mockMinCorrect } from "@kanga/core";
 import * as Crypto from "expo-crypto";
 import * as Haptics from "expo-haptics";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import {
   QUESTIONS,
-  WA_PASS_MIN_CORRECT,
-  WA_TOTAL_QUESTIONS,
   buildMockQuestionIds,
   correctLetter,
   scoreAnswers,
@@ -14,6 +13,7 @@ import {
 } from "../../lib/questions";
 import { enqueueSync, loadMockSessions, saveMockSessions } from "../../lib/local-store";
 import { isBilingual } from "../../lib/i18n";
+import { isMockPassed } from "../../lib/sync-logic";
 import {
   Card,
   PillButton,
@@ -44,6 +44,8 @@ export function MockTestScreen() {
   const { state, lang, uiLang, copy } = usePreferences();
   const [mode, setMode] = useState<MockMode>("practice");
   const [qids, setQids] = useState<string[]>([]);
+  // State the running mock was built for; the preference may change meanwhile.
+  const [mockState, setMockState] = useState(state);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [idx, setIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(EXAM_SECONDS);
@@ -61,7 +63,7 @@ export function MockTestScreen() {
 
   const score = scoreAnswers(qids, answers);
   const complete = expired || (qids.length > 0 && Object.keys(answers).length >= qids.length);
-  const passed = score >= WA_PASS_MIN_CORRECT;
+  const passed = isMockPassed(mockState, score, qids.length);
   const progress = qids.length ? Math.round((Object.keys(answers).length / qids.length) * 100) : 0;
 
   useEffect(() => {
@@ -84,7 +86,8 @@ export function MockTestScreen() {
 
   function startSession(nextMode = mode) {
     setMode(nextMode);
-    setQids(buildMockQuestionIds(state, WA_TOTAL_QUESTIONS));
+    setMockState(state);
+    setQids(buildMockQuestionIds(state));
     setAnswers({});
     setIdx(0);
     setTimeLeft(EXAM_SECONDS);
@@ -100,7 +103,7 @@ export function MockTestScreen() {
         typeof Crypto.randomUUID === "function"
           ? Crypto.randomUUID()
           : `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-      state,
+      state: mockState,
       mode,
       qids,
       answers: finalAnswers,
@@ -114,7 +117,7 @@ export function MockTestScreen() {
     await saveMockSessions(nextHistory);
     await enqueueSync({ type: "mock_session", id: session.id, payload: session });
     void Haptics.notificationAsync(
-      totalScore >= WA_PASS_MIN_CORRECT
+      isMockPassed(mockState, totalScore, qids.length)
         ? Haptics.NotificationFeedbackType.Success
         : Haptics.NotificationFeedbackType.Warning
     );
@@ -135,10 +138,11 @@ export function MockTestScreen() {
   }
 
   if (!qids.length) {
+    const { questions, minCorrect } = getMockFormat(state);
     return (
       <Screen
         title={copy.mock}
-        subtitle={`${state} - ${WA_TOTAL_QUESTIONS} ${copy.questionsLabel.toLowerCase()} - ${copy.passMark.toLowerCase()} ${WA_PASS_MIN_CORRECT}/${WA_TOTAL_QUESTIONS}`}
+        subtitle={`${state} - ${questions} ${copy.questionsLabel.toLowerCase()} - ${copy.passMark.toLowerCase()} ${minCorrect}/${questions}`}
       >
         <Card>
           <Text style={{ color: c.ink, fontWeight: "900", fontSize: 20 }}>{copy.mockMode}</Text>
@@ -182,7 +186,10 @@ export function MockTestScreen() {
         <Card>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
             <Stat label={copy.score} value={`${score}/${qids.length}`} />
-            <Stat label={copy.passMark} value={`${WA_PASS_MIN_CORRECT}/${WA_TOTAL_QUESTIONS}`} />
+            <Stat
+              label={copy.passMark}
+              value={`${mockMinCorrect(getMockFormat(mockState), qids.length)}/${qids.length}`}
+            />
           </View>
           <ProgressBar value={Math.round((score / qids.length) * 100)} />
           <PrimaryButton onPress={() => startSession()}>{copy.startMock}</PrimaryButton>

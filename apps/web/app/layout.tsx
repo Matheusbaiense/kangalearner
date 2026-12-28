@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
 import { LangProvider } from "@/contexts/LangContext";
+import { WWW_REDIRECT_SCRIPT } from "@/lib/wwwRedirect";
+import { TrackVisit } from "@/components/TrackVisit";
 import "./globals.css";
 
 // Self-hosted: next/font/google fetches at build time and failed CI intermittently.
@@ -86,6 +88,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" className={`${nunito.variable} ${sora.variable}`} suppressHydrationWarning>
       <head>
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: WWW_REDIRECT_SCRIPT }} />
         {/* Apply stored theme before first paint to avoid flash */}
         <script
           nonce={nonce}
@@ -127,6 +130,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             })
           }}
         />
+        <TrackVisit />
         <LangProvider>{children}</LangProvider>
       </body>
     </html>

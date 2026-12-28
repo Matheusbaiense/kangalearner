@@ -1,6 +1,8 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import { parseApiError, readApiOkData } from "@/lib/api/envelope";
+import type { UsageByPeriod } from "@/lib/adminUsage";
+import { UsagePanel } from "./UsagePanel";
 import { adminRolePatchUserMessage } from "@/lib/auth/adminRolePatch";
 import {
   Users,
@@ -25,6 +27,7 @@ import {
 interface StatsData {
   degraded?: boolean;
   failed?: string[];
+  usage: UsageByPeriod | null;
   users: {
     total: number;
     newLast24h: number;
@@ -52,6 +55,9 @@ interface User {
   lang: string;
   created_at: string;
   last_sign_in: string | null;
+  mocks: number | null;
+  answers: number | null;
+  last_activity: string | null;
 }
 
 /* ── Helpers ── */
@@ -290,6 +296,8 @@ export default function AdminPage() {
             ) : (
               stats && (
                 <>
+                  <UsagePanel usage={stats.usage} />
+
                   {/* KPI row */}
                   <div className="admin-kpi-grid">
                     <StatCard
@@ -490,7 +498,10 @@ export default function AdminPage() {
                     <th>Country</th>
                     <th>Role</th>
                     <th>Joined</th>
-                    <th>Last seen</th>
+                    <th>Last sign-in</th>
+                    <th>Mocks</th>
+                    <th>Answers</th>
+                    <th>Last activity</th>
                     <th>Change role</th>
                   </tr>
                 </thead>
@@ -498,7 +509,7 @@ export default function AdminPage() {
                   {usersLoading
                     ? Array.from({ length: 8 }).map((_, i) => (
                         <tr key={i}>
-                          {Array.from({ length: 6 }).map((_, j) => (
+                          {Array.from({ length: 9 }).map((_, j) => (
                             <td key={j}>
                               <div className="admin-skeleton admin-skeleton-sm" />
                             </td>
@@ -540,6 +551,11 @@ export default function AdminPage() {
                             {new Date(u.created_at).toLocaleDateString()}
                           </td>
                           <td className="admin-table-muted">{relativeTime(u.last_sign_in)}</td>
+                          <td>{u.mocks ?? "–"}</td>
+                          <td>{u.answers ?? "–"}</td>
+                          <td className="admin-table-muted">
+                            {u.mocks === null ? "–" : relativeTime(u.last_activity)}
+                          </td>
                           <td>
                             <select
                               className="admin-role-select"

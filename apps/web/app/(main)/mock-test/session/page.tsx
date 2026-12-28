@@ -7,7 +7,9 @@ import { useQuestions } from "@/hooks/useQuestions";
 import { EXAM_SECONDS, remainingExamSeconds } from "@/lib/mock/examTimer";
 import { firstUnansweredIndex } from "@/lib/mock/firstUnansweredIndex";
 import { safeParseJson } from "@/lib/safeParseJson";
+import { answerFeedback, questionImageAlt } from "@/lib/questionA11y";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
+import { track } from "@/lib/track";
 import { useLang } from "@/contexts/LangContext";
 import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
@@ -165,6 +167,7 @@ export default function MockTestSessionPage() {
       const nextRaw = JSON.stringify(s);
       sessionStorage.setItem("mock-session", nextRaw);
       setSessionRaw(nextRaw);
+      track("mock_started", { state: cfg.state });
     } catch {}
   }, [cfg, session, questionPool]);
 
@@ -390,9 +393,14 @@ export default function MockTestSessionPage() {
           return (
             <div className="sign-box">
               {signSrc ? (
-                <img src={signSrc} alt={capLabel ?? "Road sign"} loading="lazy" decoding="async" />
+                <img
+                  src={signSrc}
+                  alt={questionImageAlt(q, lang)}
+                  loading="lazy"
+                  decoding="async"
+                />
               ) : null}
-              {capLabel ? <div className="img-cap">{capLabel}</div> : null}
+              {capLabel && reveal && chosen ? <div className="img-cap">{capLabel}</div> : null}
             </div>
           );
         })()}
@@ -456,6 +464,10 @@ export default function MockTestSessionPage() {
             );
           })}
         </div>
+
+        <p className="sr-only" role="status">
+          {reveal && chosen && answerFeedback(q, chosen, lang)}
+        </p>
 
         {/* Explanation (practice mode) */}
         {reveal && isCurrentAnswered && q.exp && (

@@ -65,9 +65,8 @@ export function AustraliaMap({
                     }
                   : undefined
               }
-            >
-              <title>{`${st.name}: ${count} ${questionsWord}`}</title>
-            </path>
+              /* sem <title> no SVG: o Google usava o primeiro ("Western Australia") como titulo do site */
+            />
             {/* ACT e pequeno demais para rotulo interno; o tooltip/lista cobre */}
             {st.code !== "ACT" &&
               (compact ? (

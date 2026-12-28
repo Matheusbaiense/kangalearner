@@ -26,11 +26,11 @@ updates:
       - dependency-name: "@react-native*"
         update-types: ["version-update:semver-minor"]
       - dependency-name: "react"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "react-dom"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       - dependency-name: "@types/react"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
       # A stripe minor changes the pinned API version type and breaks the build.
       - dependency-name: "stripe"
         update-types: ["version-update:semver-minor"]

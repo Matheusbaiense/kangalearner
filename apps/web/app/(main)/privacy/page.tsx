@@ -27,6 +27,11 @@ export default function PrivacyPage() {
           study progress, preferred language and state.
         </li>
         <li>
+          <strong>Anonymous usage events:</strong> we count visits, practice, mock tests and
+          sign-ups with a random browser ID and state, never your IP address, email or account, and
+          not at all if your browser sends Do Not Track or Global Privacy Control.
+        </li>
+        <li>
           <strong>Technical data:</strong> browser type, device type, IP address (via our hosting
           provider, Vercel), access timestamps.
         </li>
