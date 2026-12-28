@@ -1,4 +1,4 @@
-import { AU_STATE_OPTIONS, fisherYatesSlice, getMockFormat, type AuStateCode } from "@kanga/core";
+import { AU_STATE_OPTIONS, buildMockIds, getMockFormat, type AuStateCode } from "@kanga/core";
 import { CATEGORIES, type Category, type Question } from "@kanga/core";
 import { QUESTIONS } from "@kanga/core/data/questions";
 import { tx, type UiLang } from "./i18n";
@@ -68,10 +68,7 @@ export function buildMockQuestionIds(
   state: AuStateCode,
   count = getMockFormat(state).questions
 ): string[] {
-  return fisherYatesSlice(
-    questionsForState(state).map((q) => q.id),
-    count
-  );
+  return buildMockIds(questionsForState(state), count, state);
 }
 
 export function pct(correct: number, total: number): number {
