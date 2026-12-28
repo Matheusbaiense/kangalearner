@@ -4,6 +4,7 @@
  */
 import { fisherYatesSlice } from "@kanga/core";
 import { isoToday } from "@/lib/gamification/progress";
+import { readAnswered, writeAnswered, type AnswerRecord } from "@/lib/localProgress";
 import { safeParseJson } from "@/lib/safeParseJson";
 import { SK } from "@/lib/storageKeys";
 
@@ -111,14 +112,6 @@ export function readSrs(): SrsMap {
   }
 }
 
-export function readAnswered(): AnsweredMap {
-  try {
-    return safeParseJson<AnsweredMap>(localStorage.getItem(SK.answered), {});
-  } catch {
-    return {};
-  }
-}
-
 export function logDay(daily: DailyMap, today: string, correct: boolean, fixed: boolean): DailyMap {
   const d = daily[today] ?? { n: 0, ok: 0, fixed: 0 };
   const next = {
@@ -153,15 +146,8 @@ export function scheduleReview(qid: string, correct: boolean, today = isoToday()
   }
 }
 
-/** Schedule the review and remember the latest answer (used by stats and readiness). */
-export function recordAnswer(qid: string, chosen: string, correct: boolean): void {
-  scheduleReview(qid, correct);
-  try {
-    localStorage.setItem(
-      SK.answered,
-      JSON.stringify({ ...readAnswered(), [qid]: { chosen, correct } })
-    );
-  } catch {
-    /* same as above */
-  }
+/** Schedule the review, then keep the answer where account sync picks it up. */
+export function recordAnswer(qid: string, rec: AnswerRecord): void {
+  scheduleReview(qid, rec.correct); // first: it reads the previous answer
+  writeAnswered({ ...readAnswered(), [qid]: rec });
 }

@@ -26,6 +26,7 @@ import { FlagImg } from "@/components/ui/FlagImg";
 import { Kanga } from "@/components/brand/Kanga";
 import { AustraliaMap } from "@/components/home/AustraliaMap";
 import { LIVE_STATE_CODES } from "@kanga/core";
+import { LANDING_TOPIC_CATS, practiceQueryHref } from "@/lib/practiceCat";
 import { useStateCopy } from "@/lib/stateCopy";
 import { STATE_TEST_INFO } from "@/lib/stateTestInfo";
 
@@ -47,42 +48,42 @@ const TOPICS = [
     Icon: Gauge,
     titleKey: "topicSpeed" as const,
     descKey: "topicSpeedDesc" as const,
-    cat: "speed_limits"
+    cat: LANDING_TOPIC_CATS.speed
   },
   {
     key: "Signs",
     Icon: TrafficCone,
     titleKey: "topicSigns" as const,
     descKey: "topicSignsDesc" as const,
-    cat: "road_signs"
+    cat: LANDING_TOPIC_CATS.signs
   },
   {
     key: "Parking",
     Icon: ParkingCircle,
     titleKey: "topicParking" as const,
     descKey: "topicParkingDesc" as const,
-    cat: "parking"
+    cat: LANDING_TOPIC_CATS.parking
   },
   {
     key: "Alcohol",
     Icon: AlertTriangle,
     titleKey: "topicAlcohol" as const,
     descKey: "topicAlcoholDesc" as const,
-    cat: "alcohol_drugs"
+    cat: LANDING_TOPIC_CATS.alcohol
   },
   {
     key: "Lanes",
     Icon: ArrowLeftRight,
     titleKey: "topicLanes" as const,
     descKey: "topicLanesDesc" as const,
-    cat: "lane_discipline"
+    cat: LANDING_TOPIC_CATS.lanes
   },
   {
     key: "Safety",
     Icon: ShieldCheck,
     titleKey: "topicSafety" as const,
     descKey: "topicSafetyDesc" as const,
-    cat: "road_safety"
+    cat: LANDING_TOPIC_CATS.safety
   }
 ] as const;
 
@@ -162,9 +163,9 @@ const FAQS = [
       es: "¿En qué se diferencia el simulacro del modo práctica?"
     },
     a: {
-      en: "The mock test picks 30 random questions and simulates the real exam. Practice mode lets you filter by topic, review wrong answers, and study at your own pace.",
-      pt: "O simulado seleciona 30 questões aleatórias e simula a prova real. O modo de prática permite filtrar por tópico, revisar respostas erradas e estudar no seu ritmo.",
-      es: "El simulacro selecciona 30 preguntas aleatorias y simula el examen real. El modo práctica te permite filtrar por tema, revisar respuestas incorrectas y estudiar a tu ritmo."
+      en: "The mock test picks random questions, with the same number of questions and pass mark as your state's car test. Practice mode lets you filter by topic, review wrong answers, and study at your own pace.",
+      pt: "O simulado seleciona questões aleatórias, com o mesmo número de questões e nota de corte da prova de carro do seu estado. O modo de prática permite filtrar por tópico, revisar respostas erradas e estudar no seu ritmo.",
+      es: "El simulacro selecciona preguntas aleatorias, con el mismo número de preguntas y puntaje mínimo que el examen de auto de tu estado. El modo práctica te permite filtrar por tema, revisar respuestas incorrectas y estudiar a tu ritmo."
     }
   },
   {
@@ -183,7 +184,7 @@ const FAQS = [
 
 /* ── Hero photos: estradas australianas reais (Unsplash, uso livre) ── */
 function HeroPhotos({ lang }: { lang: UiLang }) {
-  const passChip = { en: "Passed, 24/30", pt: "Aprovado, 24/30", es: "Aprobado, 24/30" };
+  const passChip = { en: "Mock test passed", pt: "Aprovado no simulado", es: "Simulacro aprobado" };
   const streakChip = { en: "3-day streak", pt: "3 dias seguidos", es: "3 días seguidos" };
   const signAlt = {
     en: "Kangaroo road sign on an Australian highway",
@@ -437,7 +438,11 @@ export function LandingClient({ stateCounts }: { stateCounts?: Record<string, nu
           <SectionHead eyebrow={s.sectionEyebrowTopics} title={s.topicsTitle} />
           <div className="topics-grid">
             {TOPICS.map((topic) => (
-              <Link key={topic.key} href={`/practice?cat=${topic.cat}`} className="topic-card">
+              <Link
+                key={topic.key}
+                href={practiceQueryHref("all", topic.cat)}
+                className="topic-card"
+              >
                 <span className="topic-icon" aria-hidden="true">
                   <topic.Icon size={24} strokeWidth={2} />
                 </span>

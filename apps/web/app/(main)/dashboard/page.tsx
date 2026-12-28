@@ -1,11 +1,12 @@
 import { redirect } from "next/navigation";
-import { computeReadiness, QUESTIONS, SUPPORTED_COUNTRY, WA_PASS_THRESHOLD } from "@kanga/core";
+import { computeReadiness, getMockFormat, QUESTIONS, SUPPORTED_COUNTRY } from "@kanga/core";
 import { namedQueryFailures } from "@/lib/api/namedQueryFailures";
 import { createClient } from "@/lib/supabase/server";
 import { MigrateLocalProgress } from "@/components/MigrateLocalProgress";
 import { DashboardClient } from "./DashboardClient";
 import { AU_STATE_OPTIONS, normalizeAuState, type AuStateCode } from "./state-options";
 import { pct } from "@/lib/percent";
+import { countStreak, shiftDayKey } from "@/lib/gamification/progress";
 
 export const metadata = { title: "Dashboard" };
 
@@ -58,12 +59,6 @@ function perthDayKey(value: string | Date): string | null {
   return new Date(date.getTime() + PERTH_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-function shiftDayKey(dayKey: string, deltaDays: number): string {
-  const date = new Date(`${dayKey}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + deltaDays);
-  return date.toISOString().slice(0, 10);
-}
-
 function startOfWeekDayKey(dayKey: string): string {
   const date = new Date(`${dayKey}T00:00:00.000Z`);
   const day = date.getUTCDay(); // 0=Sun
@@ -87,13 +82,8 @@ function streakForAttempts(attempts: Pick<AttemptRow, "answered_at">[]): number 
       .filter((dayKey): dayKey is string => Boolean(dayKey))
   );
 
-  let day = perthDayKey(new Date());
-  let streak = 0;
-  while (day && activeDays.has(day)) {
-    streak++;
-    day = shiftDayKey(day, -1);
-  }
-  return streak;
+  const today = perthDayKey(new Date());
+  return today ? countStreak(activeDays, today) : 0;
 }
 
 function firstSearchParam(value: string | string[] | undefined): string | undefined {
@@ -417,14 +407,17 @@ export default async function DashboardPage({
       .filter((session) => session.state === selectedState)
       .map((session) => ({ score: session.score, total: session.total })),
     questionBankSize: stateBankSize,
-    answeredUnique
+    answeredUnique,
+    mockFormat: getMockFormat(selectedState)
   });
+  const format = getMockFormat(selectedState);
+  const passPct = (format.minCorrect / format.questions) * 100;
 
   /* ── Score colour ── */
   const scoreColor =
     totalAnswered === 0
       ? "var(--ink)"
-      : overallPct >= WA_PASS_THRESHOLD * 100
+      : overallPct >= passPct
         ? "var(--green)"
         : overallPct >= 60
           ? "var(--orange)"

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/pageMetadata";
 import { ResourcesPageClient } from "./ResourcesPageClient";
 
 export const metadata: Metadata = {
@@ -10,7 +11,8 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Learner Licence Resources",
     description: "The full licence pathway plus official links, in one place.",
-    url: "https://kangalearner.com.au/resources"
+    url: "https://kangalearner.com.au/resources",
+    images: OG_IMAGES
   }
 };
 

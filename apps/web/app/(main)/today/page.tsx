@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CATEGORIES, computeReadiness } from "@kanga/core";
+import { CATEGORIES, computeReadiness, getMockFormat } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { useLang } from "@/contexts/LangContext";
 import { useGameProgress } from "@/hooks/useGameProgress";
@@ -168,7 +168,8 @@ export default function TodayPage() {
         .filter((m) => m.state === selectedState)
         .map((m) => ({ score: m.score, total: m.total })),
       questionBankSize: bank.length,
-      answeredUnique
+      answeredUnique,
+      mockFormat: getMockFormat(selectedState, licenceType)
     });
 
     /* Next best action: nothing yet → start; weak topic (≥3 attempts, <80%)

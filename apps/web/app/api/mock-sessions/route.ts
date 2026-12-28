@@ -4,7 +4,7 @@ import { apiError, apiOk } from "@/lib/api/envelope";
 import { log, logContext } from "@/lib/log";
 import { rateLimit } from "@/lib/rateLimit";
 import { getClientIp } from "@/lib/requestClientIp";
-import { SUPPORTED_COUNTRY, WA_PASS_THRESHOLD } from "@kanga/core";
+import { getMockFormat, mockMinCorrect, SUPPORTED_COUNTRY } from "@kanga/core";
 import { isValidAttemptState, normalizeAttemptSource } from "@/lib/api/attemptValidation";
 
 import { z } from "zod";
@@ -14,6 +14,7 @@ const mockSessionSchema = z.object({
   score: z.number().int().min(0),
   total: z.number().int().positive().max(500),
   mode: z.enum(["exam", "practice"]).optional(),
+  licenceType: z.enum(["car", "motorcycle"]).optional(),
   source: z.string().max(20).optional()
 });
 
@@ -54,13 +55,15 @@ export async function POST(request: NextRequest) {
   const sessionMode = payload.mode ?? "exam";
   const total = payload.total;
   const score = payload.score;
-  const passed = total > 0 && score / total >= WA_PASS_THRESHOLD;
+  const passed = score >= mockMinCorrect(getMockFormat(payload.state, payload.licenceType), total);
 
   const { error } = await supabase.from("mock_sessions").insert({
     user_id: user.id,
     country: SUPPORTED_COUNTRY,
     state: payload.state,
     mode: sessionMode,
+    // The column defaults to car; sent only when needed so car mocks save without migration 037.
+    ...(payload.licenceType === "motorcycle" ? { licence_type: "motorcycle" } : {}),
     score,
     total,
     passed,

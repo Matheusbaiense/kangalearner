@@ -2,6 +2,16 @@ import { CATEGORIES } from "@kanga/core";
 
 const PRACTICE_CAT_KEYS = new Set<string>(["all", ...CATEGORIES.map((c) => c.key)]);
 
+/** Home topic cards → real CATEGORIES keys (unknown keys silently become "all"). */
+export const LANDING_TOPIC_CATS = {
+  speed: "Speed Limits",
+  signs: "Road Signs",
+  parking: "Parking Rules",
+  alcohol: "Alcohol & BAC",
+  lanes: "Blind Spot & Overtaking",
+  safety: "Road Safety"
+} as const;
+
 const VALID_MODES = ["all", "wrong", "unanswered", "saved"] as const;
 export type PracticeMode = (typeof VALID_MODES)[number];
 

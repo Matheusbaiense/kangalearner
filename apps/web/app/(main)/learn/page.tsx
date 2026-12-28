@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/pageMetadata";
 import { LearnPageClient } from "./LearnPageClient";
 
 export const metadata: Metadata = {
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
     title: "Learn Australian Road Rules",
     description:
       "Every WA learner test topic explained in plain language, in English, Portuguese and Spanish.",
-    url: "https://kangalearner.com.au/learn"
+    url: "https://kangalearner.com.au/learn",
+    images: OG_IMAGES
   }
 };
 

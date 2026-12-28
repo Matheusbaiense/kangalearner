@@ -13,7 +13,8 @@ import { useStateCode } from "@/lib/stateSelection";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
 import { safeParseJson } from "@/lib/safeParseJson";
 import { SK } from "@/lib/storageKeys";
-import { addDays, readAnswered, readDaily, readSrs } from "@/lib/study/srs";
+import { addDays, readDaily, readSrs } from "@/lib/study/srs";
+import { PROGRESS_CHANGED_EVENT, readAnswered } from "@/lib/localProgress";
 import {
   accuracy,
   badges,
@@ -128,8 +129,9 @@ export function StatsClient() {
       setLicenceType(readStoredLicenceType());
     };
     load();
-    window.addEventListener(LICENCE_CHANGED_EVENT, load);
-    return () => window.removeEventListener(LICENCE_CHANGED_EVENT, load);
+    const events = [LICENCE_CHANGED_EVENT, PROGRESS_CHANGED_EVENT];
+    events.forEach((name) => window.addEventListener(name, load));
+    return () => events.forEach((name) => window.removeEventListener(name, load));
   }, []);
 
   if (loading || !local) {

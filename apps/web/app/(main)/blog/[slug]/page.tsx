@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
+import { OG_IMAGES } from "@/lib/pageMetadata";
 import { findBlogPost, PUBLISHED_BLOG_POSTS } from "@/lib/blogPosts";
 import { BlogPostClient } from "./BlogPostClient";
 
@@ -27,7 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       description: post.excerpt.en,
       url: `https://kangalearner.com.au/blog/${slug}`,
       type: "article",
-      publishedTime: post.publishedAt
+      publishedTime: post.publishedAt,
+      images: OG_IMAGES
     }
   };
 }

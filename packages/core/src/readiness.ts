@@ -1,4 +1,4 @@
-import { WA_PASS_THRESHOLD } from "./index";
+import { DEFAULT_MOCK_FORMAT, mockMinCorrect, type MockFormat } from "./mockFormat";
 
 // ── Readiness score ("Am I ready for the test?") ───────────────────
 // score (0–100) = coverage (40) + accuracy (30) + recent mocks (30)
@@ -6,10 +6,10 @@ import { WA_PASS_THRESHOLD } from "./index";
 //  - accuracy: attempt-weighted accuracy across categories; each weak
 //    category (>= WEAK_CATEGORY_MIN_ATTEMPTS attempts and < 70% accuracy)
 //    costs WEAK_CATEGORY_PENALTY_PTS points
-//  - mocks: mean of the last 3 mock percentages, full share at >= 80%;
+//  - mocks: mean of the last 3 mock percentages, full share at the pass mark;
 //    no mocks = 0
 // "ready" additionally requires >= 2 of the last 3 mocks at the pass mark
-// (WA_PASS_THRESHOLD = 80%, the site-wide convention for every state);
+// (input.mockFormat, the state's official one; 80% when omitted);
 // never declare ready without passing mocks.
 
 export interface ReadinessInput {
@@ -18,6 +18,8 @@ export interface ReadinessInput {
   recentMocks: Array<{ score: number; total: number }>;
   questionBankSize: number;
   answeredUnique: number;
+  /** Pass mark the mocks are judged by, see getMockFormat(). Defaults to 24 of 30 (80%). */
+  mockFormat?: MockFormat;
 }
 
 export type ReadinessLevel = "not_ready" | "getting_there" | "almost" | "ready";
@@ -51,6 +53,8 @@ const RECENT_MOCK_WINDOW = 3;
 
 export function computeReadiness(input: ReadinessInput): ReadinessResult {
   const { categories, recentMocks, questionBankSize, answeredUnique } = input;
+  const mockFormat = input.mockFormat ?? DEFAULT_MOCK_FORMAT;
+  const passThreshold = mockFormat.minCorrect / mockFormat.questions;
 
   const coverage = questionBankSize > 0 ? Math.min(1, answeredUnique / questionBankSize) : 0;
   const coveragePts = 40 * coverage;
@@ -68,11 +72,13 @@ export function computeReadiness(input: ReadinessInput): ReadinessResult {
     windowMocks.length > 0
       ? windowMocks.reduce((acc, m) => acc + m.score / m.total, 0) / windowMocks.length
       : 0;
-  const mockPts = windowMocks.length > 0 ? 30 * Math.min(1, mockAvg / WA_PASS_THRESHOLD) : 0;
+  const mockPts = windowMocks.length > 0 ? 30 * Math.min(1, mockAvg / passThreshold) : 0;
 
   const score = Math.min(100, Math.max(0, Math.round(coveragePts + accuracyPts + mockPts)));
 
-  const passingMocks = windowMocks.filter((m) => m.score / m.total >= WA_PASS_THRESHOLD).length;
+  const passingMocks = windowMocks.filter(
+    (m) => m.score >= mockMinCorrect(mockFormat, m.total)
+  ).length;
 
   let level: ReadinessLevel;
   if (score >= READINESS_LEVEL_THRESHOLDS.ready && passingMocks >= READINESS_MIN_PASSING_MOCKS) {
@@ -88,7 +94,7 @@ export function computeReadiness(input: ReadinessInput): ReadinessResult {
   const reasons: ReadinessReason[] = [];
   if (level !== "ready") {
     if (windowMocks.length === 0) reasons.push("readiness.noMocks");
-    else if (mockAvg < WA_PASS_THRESHOLD) reasons.push("readiness.lowMockScores");
+    else if (mockAvg < passThreshold) reasons.push("readiness.lowMockScores");
     else if (passingMocks < READINESS_MIN_PASSING_MOCKS)
       reasons.push("readiness.needMorePassingMocks");
     if (weakCount > 0) reasons.push("readiness.weakCategories");

@@ -13,7 +13,10 @@ import { signSrcFor } from "@/lib/signSrc";
 import { tx, type UiLang } from "@/lib/i18n";
 import { readStoredState, useStateCode } from "@/lib/stateSelection";
 import { readStoredLicenceType, LICENCE_CHANGED_EVENT, type LicenceType } from "@/lib/licenceType";
-import { buildSession, readAnswered, readSrs, recordAnswer, requeue } from "@/lib/study/srs";
+import { buildSession, readSrs, recordAnswer, requeue } from "@/lib/study/srs";
+import { readAnswered } from "@/lib/localProgress";
+import { syncGuestProgress } from "@/lib/syncGuestProgress";
+import { track } from "@/lib/track";
 import { badges, type BadgeId } from "@/lib/study/insights";
 import { BADGE_ICON, BADGE_NAME } from "@/lib/study/badgeCopy";
 import { safeParseJson } from "@/lib/safeParseJson";
@@ -114,7 +117,6 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
   const [licenceType, setLicenceType] = useState<LicenceType>("car");
   const [session, setSession] = useState<Session | null>(null);
   const [round, setRound] = useState(0);
-  const [syncError, setSyncError] = useState(false);
   /* Badges already held when the round began, to celebrate only the new ones. */
   const held = useRef<Set<BadgeId>>(new Set());
 
@@ -175,24 +177,17 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
 
       // Only the first attempt is evidence of what the learner actually knew.
       if (!isFirst) return;
-      recordAnswer(q.id, letter, correct);
+      recordAnswer(q.id, {
+        chosen: letter,
+        correct,
+        attemptId: crypto.randomUUID(),
+        state,
+        category: q.cat,
+        at: new Date().toISOString()
+      });
       if (correct) award(XP_PER_CORRECT);
-      fetch("/api/attempts", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          question_id: q.id,
-          state,
-          category: q.cat,
-          is_correct: correct,
-          chosen: letter,
-          source: "web"
-        }),
-        keepalive: true
-      })
-        // 401 = guest: progress stays on this device.
-        .then((res) => setSyncError(!res.ok && res.status !== 401))
-        .catch(() => setSyncError(true));
+      void syncGuestProgress(); // no-op for guests; retries on the next page load
+      track("practice_answered", { state });
     },
     [session, q, state, award]
   );
@@ -240,12 +235,6 @@ export function StudyClient({ cat, onlyMistakes }: { cat: string; onlyMistakes: 
           {heading}
           {catLabel ? ` · ${catLabel}` : ""}
         </h1>
-        {syncError && (
-          <p role="alert" className="study-verdict wrong">
-            {s.syncSaveFailed}
-          </p>
-        )}
-
         {total > 0 && (
           <>
             <div className="study-top" style={{ marginTop: 16 }}>

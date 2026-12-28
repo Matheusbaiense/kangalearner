@@ -154,17 +154,24 @@ describe("saved questions sync", () => {
   });
 });
 
-describe("mock pass threshold (24/30)", () => {
+describe("mock pass mark", () => {
   it("passes at exactly the WA minimum correct", () => {
-    expect(isMockPassed(WA_PASS_MIN_CORRECT, WA_TOTAL_QUESTIONS)).toBe(true);
+    expect(isMockPassed("WA", WA_PASS_MIN_CORRECT, WA_TOTAL_QUESTIONS)).toBe(true);
   });
 
   it("fails one below the WA minimum correct", () => {
-    expect(isMockPassed(WA_PASS_MIN_CORRECT - 1, WA_TOTAL_QUESTIONS)).toBe(false);
+    expect(isMockPassed("WA", WA_PASS_MIN_CORRECT - 1, WA_TOTAL_QUESTIONS)).toBe(false);
+  });
+
+  it("uses the state's mark, scaled for older 30-question mocks", () => {
+    expect(isMockPassed("NSW", 41, 45)).toBe(true);
+    expect(isMockPassed("NSW", 40, 45)).toBe(false);
+    expect(isMockPassed("NSW", 27, 30)).toBe(false);
+    expect(isMockPassed("VIC", 25, 32)).toBe(true);
   });
 
   it("treats an empty session as not passed", () => {
-    expect(isMockPassed(0, 0)).toBe(false);
+    expect(isMockPassed("WA", 0, 0)).toBe(false);
   });
 
   it("stamps passed onto the remote mock row", () => {

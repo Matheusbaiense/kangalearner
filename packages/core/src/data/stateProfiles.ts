@@ -5,7 +5,7 @@ import type { AuStateCode } from "../index";
 /**
  * Per-jurisdiction facts used by any copy that would otherwise hardcode WA.
  * Every number below is the car (class C) learner theory test as published by
- * the jurisdiction's own licensing authority — checked August 2026.
+ * the jurisdiction's own licensing authority — checked December 2026.
  */
 export interface StateProfile {
   code: AuStateCode;
@@ -114,11 +114,12 @@ const PROFILES: Record<AuStateCode, StateProfile> = {
     handbook: "Tasmanian Road Rules Handbook",
     handbookUrl:
       "https://www.transport.tas.gov.au/road_safety_and_rules/road_rules/tasmanian_road_rules/tasmanian_road_rules_booklet",
-    // Compulsory 7/7 + traffic rules 4/5 + road rules 15/18 + road safety 4/5.
-    totalQuestions: 35,
-    minCorrect: 30,
-    sectioned: true,
-    passMarkLabel: "30 of 35, with a minimum in each section",
+    // Plates Plus test (online and standalone at Service Tasmania), no compulsory
+    // questions. It replaced the older sectioned 35-question test.
+    totalQuestions: 30,
+    minCorrect: 27,
+    sectioned: false,
+    passMarkLabel: "27 of 30",
     schoolZoneKmh: 40
   },
   ACT: {

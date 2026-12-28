@@ -233,9 +233,3 @@ export async function middleware(request: NextRequest) {
   supabaseResponse.headers.set("Content-Security-Policy", csp);
   return attachRequestId(supabaseResponse, requestId);
 }
-
-export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|assets|monitoring|api/webhook|api/webhooks).*)"
-  ]
-};

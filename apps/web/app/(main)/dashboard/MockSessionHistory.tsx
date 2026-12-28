@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { WA_PASS_THRESHOLD } from "@kanga/core";
+import { getMockFormat, mockMinCorrect, type AuStateCode } from "@kanga/core";
 import { useLang } from "@/contexts/LangContext";
 
 export type DashboardMockSession = {
@@ -37,7 +37,8 @@ export function MockSessionHistory({ sessions }: { sessions: DashboardMockSessio
     <>
       <div className="session-list">
         {visibleSessions.map((session) => {
-          const pass = session.percent >= WA_PASS_THRESHOLD * 100;
+          const format = getMockFormat(session.state as AuStateCode);
+          const pass = session.score >= mockMinCorrect(format, session.total);
           return (
             <div className="session-row" key={session.id}>
               <div

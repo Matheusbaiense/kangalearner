@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Flame, Target } from "lucide-react";
-import { WA_PASS_THRESHOLD, type ReadinessResult } from "@kanga/core";
+import { getMockFormat, type ReadinessResult } from "@kanga/core";
 import { useLang } from "@/contexts/LangContext";
 import { Kanga } from "@/components/brand/Kanga";
 import { categoryLucideIcon } from "@/lib/categoryLucideIcon";
@@ -72,6 +72,8 @@ export function DashboardClient({
   sessions,
   loadError = false
 }: DashboardClientProps) {
+  const format = getMockFormat(selectedState);
+  const passPct = (format.minCorrect / format.questions) * 100;
   const { s } = useLang();
 
   return (
@@ -137,9 +139,9 @@ export function DashboardClient({
             <div className="stat-card-sub">
               {totalAnswered === 0
                 ? s.dashNoAttemptsYet
-                : overallPct >= WA_PASS_THRESHOLD * 100
+                : overallPct >= passPct
                   ? s.dashAbovePassThreshold
-                  : s.dashTarget80}
+                  : s.dashTarget80.replace("80", String(Math.round(passPct)))}
             </div>
           </div>
 
@@ -213,7 +215,7 @@ export function DashboardClient({
                   color:
                     stateTotalAnswered === 0
                       ? "var(--ink)"
-                      : stateAccuracy >= WA_PASS_THRESHOLD * 100
+                      : stateAccuracy >= passPct
                         ? "var(--green)"
                         : stateAccuracy >= 60
                           ? "var(--orange)"
@@ -265,7 +267,7 @@ export function DashboardClient({
                           style={{
                             width: `${cp}%`,
                             background:
-                              cp >= WA_PASS_THRESHOLD * 100
+                              cp >= passPct
                                 ? "var(--green)"
                                 : cp >= 60
                                   ? "var(--orange)"
@@ -295,7 +297,7 @@ export function DashboardClient({
                 const barColor =
                   b.total === 0
                     ? "var(--border)"
-                    : accuracy >= WA_PASS_THRESHOLD * 100
+                    : accuracy >= passPct
                       ? "var(--green)"
                       : accuracy >= 60
                         ? "var(--orange)"
@@ -355,7 +357,7 @@ export function DashboardClient({
                         style={{
                           width: `${cp}%`,
                           background:
-                            cp >= WA_PASS_THRESHOLD * 100
+                            cp >= passPct
                               ? "var(--green)"
                               : cp >= 60
                                 ? "var(--orange)"
@@ -397,7 +399,7 @@ export function DashboardClient({
                         style={{
                           width: `${cp}%`,
                           background:
-                            cp >= WA_PASS_THRESHOLD * 100
+                            cp >= passPct
                               ? "var(--green)"
                               : cp >= 60
                                 ? "var(--orange)"
@@ -420,7 +422,7 @@ export function DashboardClient({
           {sessions.length === 0 ? (
             <div className="dash-empty">
               {s.dashNoMockTestsTryPrefix}{" "}
-              <Link href="/practice" className="dash-link-strong">
+              <Link href="/mock-test" className="dash-link-strong">
                 {s.dashMockTestMode}
               </Link>
               .

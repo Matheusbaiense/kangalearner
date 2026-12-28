@@ -75,9 +75,9 @@ export const LEARN_TOPICS: LearnTopic[] = [
       }
     ],
     example: {
-      en: "The Mock Test in KangaLearner gives you 30 random questions from the {state} question bank. Aim for 90% or higher consistently before booking your test with {authority}.",
-      pt: "O Simulado do KangaLearner apresenta 30 questões aleatórias do banco de {state}. Tente atingir 90% ou mais de forma consistente antes de agendar sua prova no {authority}.",
-      es: "El Simulacro de KangaLearner presenta 30 preguntas aleatorias del banco de {state}. Apunta a un 90% o más de forma consistente antes de reservar tu examen en {authority}."
+      en: "The Mock Test in KangaLearner gives you {questions} random questions from the {state} question bank. Aim for 90% or higher consistently before booking your test with {authority}.",
+      pt: "O Simulado do KangaLearner apresenta {questions} questões aleatórias do banco de {state}. Tente atingir 90% ou mais de forma consistente antes de agendar sua prova no {authority}.",
+      es: "El Simulacro de KangaLearner presenta {questions} preguntas aleatorias del banco de {state}. Apunta a un 90% o más de forma consistente antes de reservar tu examen en {authority}."
     },
     quickCheck: [
       {

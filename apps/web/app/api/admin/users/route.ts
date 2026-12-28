@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/api/envelope";
+import { isMissingMigration } from "@/lib/adminUsage";
 import { log, logContext } from "@/lib/log";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { assertAdminRole } from "@/lib/auth/assertAdminRole";
@@ -63,8 +64,24 @@ export async function GET(req: NextRequest) {
     return apiError("internal_error", 500);
   }
 
+  const { data: activity, error: activityError } = await supabaseAdmin.rpc(
+    "get_admin_user_activity",
+    { p_user_ids: (data ?? []).map((profile) => profile.id) }
+  );
+  if (activityError && !isMissingMigration(activityError)) {
+    log("error", "admin.users.activity_failed", {
+      ...logContext(req, { userId: uid, action: "activity" }),
+      code: activityError.code
+    });
+  }
+  const activityById = new Map((activity ?? []).map((row) => [row.user_id, row]));
+
   const enriched = (data ?? []).map((profile) => ({
     ...profile,
+    // null = unknown (migration 038 not applied), shown as a dash instead of 0
+    mocks: activityById.get(profile.id)?.mocks ?? null,
+    answers: activityById.get(profile.id)?.answers ?? null,
+    last_activity: activityById.get(profile.id)?.last_activity ?? null,
     email: profile.email ?? "(no email)",
     last_sign_in: profile.last_sign_in_at ?? null
   }));

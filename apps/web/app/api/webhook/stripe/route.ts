@@ -28,19 +28,20 @@ function supabaseStripeStore(): StripeWebhookStore {
       return { error };
     },
     async findRoleByCustomer(customerId) {
-      const { data: profile } = await supabaseAdmin
+      const { data: profile, error } = await supabaseAdmin
         .from("profiles")
         .select("role")
         .eq("stripe_customer_id", customerId)
         .maybeSingle();
-      return profile?.role;
+      return { role: profile?.role, error };
     },
     async updateRole(customerId, role: SubscriptionRole) {
-      const { error } = await supabaseAdmin
+      const { data, error } = await supabaseAdmin
         .from("profiles")
         .update({ role })
-        .eq("stripe_customer_id", customerId);
-      return { error };
+        .eq("stripe_customer_id", customerId)
+        .select("id");
+      return { updated: data?.length ?? 0, error };
     },
     async deleteLedger(eventId) {
       const { error } = await supabaseAdmin

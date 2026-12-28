@@ -4,12 +4,7 @@ import { useRouter } from "next/navigation";
 import { Icons } from "@/components/icons";
 import { IconBadge } from "@/components/ui/IconBadge";
 import { useLang } from "@/contexts/LangContext";
-import {
-  applyStateTokens,
-  stateHasMotorcycleLicence,
-  WA_PASS_MIN_CORRECT,
-  WA_TOTAL_QUESTIONS
-} from "@kanga/core";
+import { applyStateTokens, getMockFormat, stateHasMotorcycleLicence } from "@kanga/core";
 import { createClient } from "@/lib/supabase/client";
 import { useStateProfile } from "@/lib/stateSelection";
 import {
@@ -20,8 +15,6 @@ import {
 } from "@/lib/licenceType";
 
 type MockMode = "practice" | "exam";
-
-const MOCK_PASS_PCT = Math.round((WA_PASS_MIN_CORRECT / WA_TOTAL_QUESTIONS) * 100);
 
 const PRACTICE_DESC = {
   en: "Explanation shown after each answer. Best for learning.",
@@ -64,6 +57,8 @@ export function MockTestClient() {
     }
   }, [selectedState]);
 
+  const format = getMockFormat(selectedState, licenceType);
+
   const [showGuestPrompt, setShowGuestPrompt] = useState(false);
 
   function handleLicenceTypeChange(next: LicenceType) {
@@ -72,10 +67,12 @@ export function MockTestClient() {
   }
 
   async function handleStart() {
-    const config = { state: selectedState, mode, questions: 30, licenceType };
+    const config = { state: selectedState, mode, questions: format.questions, licenceType };
 
     // Always write to sessionStorage (same-tab flow, authenticated users)
     sessionStorage.setItem("mock-config", JSON.stringify(config));
+    // Drop the previous attempt, otherwise the session page resumes it
+    sessionStorage.removeItem("mock-session");
 
     const supabase = createClient();
     const {
@@ -137,12 +134,16 @@ export function MockTestClient() {
       <div className="mock-setup-card">
         <h1>{s.mockTest}</h1>
         <p className="mock-meta">
-          {profile.name} · {WA_TOTAL_QUESTIONS} {s.questionsWord} · {s.passMarkWord}:{" "}
-          {WA_PASS_MIN_CORRECT}/{WA_TOTAL_QUESTIONS} ({MOCK_PASS_PCT}%)
+          {profile.name} · {format.questions} {s.questionsWord} · {s.passMarkWord}:{" "}
+          {format.minCorrect}/{format.questions} (
+          {Math.round((format.minCorrect / format.questions) * 100)}%)
         </p>
-        <p className="mock-meta" style={{ fontSize: ".8rem", opacity: 0.8 }}>
-          {applyStateTokens(s.mockRealExamNote, profile)}
-        </p>
+        {licenceType === "car" && (
+          <p className="mock-meta" style={{ fontSize: ".8rem", opacity: 0.8 }}>
+            {applyStateTokens(s.mockRealExamNote, profile)}
+            {profile.sectioned && ` ${s.learnSectionedNote}`}
+          </p>
+        )}
 
         <h2 style={{ marginTop: 20, marginBottom: 12, fontSize: "1rem", fontWeight: 700 }}>
           {s.vehicleType}

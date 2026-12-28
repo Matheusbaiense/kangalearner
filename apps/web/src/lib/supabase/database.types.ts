@@ -43,6 +43,7 @@ export type Database = {
           completed_at: string;
           country: string;
           id: number;
+          licence_type: string;
           mode: string;
           passed: boolean;
           percent: number | null;
@@ -60,6 +61,7 @@ export type Database = {
           completed_at?: string;
           country?: string;
           id?: number;
+          licence_type?: string;
           mode: string;
           passed: boolean;
           percent?: number | null;
@@ -77,6 +79,7 @@ export type Database = {
           completed_at?: string;
           country?: string;
           id?: number;
+          licence_type?: string;
           mode?: string;
           passed?: boolean;
           percent?: number | null;
@@ -171,6 +174,34 @@ export type Database = {
           stripe_customer_id?: string | null;
           updated_at?: string;
           welcome_sent_at?: string | null;
+        };
+        Relationships: [];
+      };
+      product_events: {
+        Row: {
+          anon_id: string;
+          created_at: string;
+          event: string;
+          id: number;
+          passed: boolean | null;
+          signed_in: boolean;
+          state: string | null;
+        };
+        Insert: {
+          anon_id: string;
+          created_at?: string;
+          event: string;
+          passed?: boolean | null;
+          signed_in?: boolean;
+          state?: string | null;
+        };
+        Update: {
+          anon_id?: string;
+          created_at?: string;
+          event?: string;
+          passed?: boolean | null;
+          signed_in?: boolean;
+          state?: string | null;
         };
         Relationships: [];
       };
@@ -324,6 +355,16 @@ export type Database = {
     };
     Functions: {
       get_active_users_count: { Args: { since_ts: string }; Returns: number };
+      get_admin_usage: { Args: { p_days: number }; Returns: Json };
+      get_admin_user_activity: {
+        Args: { p_user_ids: string[] };
+        Returns: {
+          answers: number;
+          last_activity: string | null;
+          mocks: number;
+          user_id: string;
+        }[];
+      };
       get_country_breakdown: {
         Args: { limit_n?: number };
         Returns: {
@@ -346,6 +387,7 @@ export type Database = {
           day: string;
         }[];
       };
+      user_has_password: { Args: { p_user_id: string }; Returns: boolean };
       get_top_categories: {
         Args: { limit_n?: number; since_ts: string };
         Returns: {

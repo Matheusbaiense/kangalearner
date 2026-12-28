@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { readApiOkData, parseApiError } from "@/lib/api/envelope";
 import { useLang } from "@/contexts/LangContext";
-import type { Lang, UiLang } from "@/lib/i18n";
+import { TurnstileWidget } from "@/components/auth/TurnstileWidget";
+import { DELETE_CONFIRMATION, isOauthOnly } from "@/lib/auth/deleteAccount";
+import { isTurnstileConfigured } from "@/lib/auth/turnstile";
+import { fill, type Lang, type UiLang } from "@/lib/i18n";
 import { SK } from "@/lib/storageKeys";
 import { persistStoredState } from "@/lib/stateSelection";
 import { migrateAndReadTheme, writeTheme } from "@/lib/themeStorage";
@@ -73,6 +76,12 @@ function Msg({ text, ok }: { text: string; ok: boolean }) {
   );
 }
 
+/** Log the real error, return a safe message for the UI. Never surface raw provider text. */
+function toSafeErrorMessage(error: unknown, fallback: string): string {
+  console.error(fallback, error);
+  return fallback;
+}
+
 /* ══════════════════════════════════════════
    SETTINGS PAGE
 ══════════════════════════════════════════ */
@@ -112,7 +121,14 @@ export default function AccountPage() {
   const [savingPwd, setSavingPwd] = useState(false);
   const [pwdMsg, setPwdMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
+  /* ── Captcha (shared: only one section is mounted at a time) ── */
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaReset, setCaptchaReset] = useState(0);
+  const captchaPending = isTurnstileConfigured() && !captchaToken;
+
   /* ── Danger zone ── */
+  const [oauthOnly, setOauthOnly] = useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deletePwd, setDeletePwd] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteMsg, setDeleteMsg] = useState<{ text: string; ok: boolean } | null>(null);
@@ -160,6 +176,7 @@ export default function AccountPage() {
 
         if (cancelled) return;
         setEmail(user.email ?? "");
+        setOauthOnly(isOauthOnly(user.identities));
         setDisplayName(nextDisplayName);
         setPhone(nextPhone);
         setAvatarUrl(nextAvatarUrl);
@@ -188,6 +205,12 @@ export default function AccountPage() {
     };
   }, [router, lang, reloadToken]);
 
+  /** Turnstile tokens are single-use: get a fresh one after every submit. */
+  function resetCaptcha() {
+    setCaptchaToken("");
+    setCaptchaReset((n) => n + 1);
+  }
+
   /* ── Handlers ── */
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -199,7 +222,9 @@ export default function AccountPage() {
     });
     setSavingProfile(false);
     setProfileMsg(
-      error ? { text: error.message, ok: false } : { text: s.accountProfileSaved, ok: true }
+      error
+        ? { text: toSafeErrorMessage(error, s.accountProfileSaveFailed), ok: false }
+        : { text: s.accountProfileSaved, ok: true }
     );
   }
 
@@ -215,7 +240,12 @@ export default function AccountPage() {
 
     if (userError || !user) {
       setSavingPrefs(false);
-      setPrefsMsg({ text: userError?.message ?? s.accountSignInRequired, ok: false });
+      setPrefsMsg({
+        text: userError
+          ? toSafeErrorMessage(userError, s.accountPreferencesSaveFailed)
+          : s.accountSignInRequired,
+        ok: false
+      });
       return;
     }
 
@@ -231,7 +261,10 @@ export default function AccountPage() {
 
     if (profileError) {
       setSavingPrefs(false);
-      setPrefsMsg({ text: profileError.message, ok: false });
+      setPrefsMsg({
+        text: toSafeErrorMessage(profileError, s.accountPreferencesSaveFailed),
+        ok: false
+      });
       return;
     }
 
@@ -241,7 +274,10 @@ export default function AccountPage() {
 
     setSavingPrefs(false);
     if (authError) {
-      setPrefsMsg({ text: authError.message, ok: false });
+      setPrefsMsg({
+        text: toSafeErrorMessage(authError, s.accountPreferencesSaveFailed),
+        ok: false
+      });
       return;
     }
 
@@ -277,12 +313,14 @@ export default function AccountPage() {
       res = await fetch("/api/account/password", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword: currentPwd, newPassword: newPwd })
+        body: JSON.stringify({ currentPassword: currentPwd, newPassword: newPwd, captchaToken })
       });
     } catch {
       setSavingPwd(false);
       setPwdMsg({ text: s.accountNetworkError, ok: false });
       return;
+    } finally {
+      resetCaptcha();
     }
     const json: unknown = await res.json().catch(() => null);
     setSavingPwd(false);
@@ -292,7 +330,9 @@ export default function AccountPage() {
         text:
           parsed.code === "reauth_required"
             ? s.accountReauthRequired
-            : s.accountPasswordChangeFailed,
+            : parsed.code === "captcha_failed"
+              ? s.accountCaptchaFailed
+              : s.accountPasswordChangeFailed,
         ok: false
       });
       return;
@@ -319,7 +359,7 @@ export default function AccountPage() {
       setAvatarUrl(data.url);
       setAvatarMsg({ text: s.accountAvatarUpdated, ok: true });
     } catch (err) {
-      setAvatarMsg({ text: (err as Error).message, ok: false });
+      setAvatarMsg({ text: toSafeErrorMessage(err, s.accountUploadFailed), ok: false });
     } finally {
       setUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -337,7 +377,7 @@ export default function AccountPage() {
       setAvatarUrl(null);
       setAvatarMsg({ text: s.accountAvatarRemoved, ok: true });
     } catch (err) {
-      setAvatarMsg({ text: (err as Error).message, ok: false });
+      setAvatarMsg({ text: toSafeErrorMessage(err, s.accountUploadFailed), ok: false });
     } finally {
       setUploadingAvatar(false);
     }
@@ -350,9 +390,15 @@ export default function AccountPage() {
     router.refresh();
   }
 
+  const deleteTypeLabel = fill(s.accountDeleteTypeLabel, { word: DELETE_CONFIRMATION });
+
   async function handleDeleteAccount() {
     if (deletingAccount) return;
-    if (!deletePwd) {
+    if (oauthOnly && deleteConfirmation !== DELETE_CONFIRMATION) {
+      setDeleteMsg({ text: deleteTypeLabel, ok: false });
+      return;
+    }
+    if (!oauthOnly && !deletePwd) {
       setDeleteMsg({ text: s.accountReauthRequired, ok: false });
       return;
     }
@@ -366,22 +412,31 @@ export default function AccountPage() {
       res = await fetch("/api/account/delete", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password: deletePwd })
+        body: JSON.stringify(
+          oauthOnly ? { confirmation: deleteConfirmation } : { password: deletePwd, captchaToken }
+        )
       });
     } catch {
       setDeletingAccount(false);
       setDeleteMsg({ text: s.accountNetworkError, ok: false });
       return;
+    } finally {
+      resetCaptcha();
     }
 
     const json: unknown = await res.json().catch(() => null);
     if (!res.ok) {
       setDeletingAccount(false);
-      const parsed = parseApiError(json, res.status);
-      setDeleteMsg({
-        text: parsed.code === "reauth_required" ? s.accountReauthRequired : s.accountDeleteFailed,
-        ok: false
-      });
+      const { code } = parseApiError(json, res.status);
+      // The account does have a password (set through recovery): switch to the password form.
+      if (code === "reauth_required") setOauthOnly(false);
+      const messages: Record<string, string> = {
+        reauth_required: s.accountReauthRequired,
+        captcha_failed: s.accountCaptchaFailed,
+        confirmation_required: deleteTypeLabel,
+        recent_login_required: s.accountDeleteRecentLogin
+      };
+      setDeleteMsg({ text: messages[code] ?? s.accountDeleteFailed, ok: false });
       return;
     }
     const supabase = createClient();
@@ -464,7 +519,10 @@ export default function AccountPage() {
                 <button
                   key={item.key}
                   className={`settings-nav-item${activeSection === item.key ? " active" : ""}${item.key === "danger" ? " danger" : ""}`}
-                  onClick={() => setActiveSection(item.key)}
+                  onClick={() => {
+                    setActiveSection(item.key);
+                    setCaptchaToken("");
+                  }}
                   type="button"
                 >
                   {item.label}
@@ -800,8 +858,13 @@ export default function AccountPage() {
                     </div>
                   </div>
 
+                  <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
                   {pwdMsg && <Msg {...pwdMsg} />}
-                  <button className="btn btn-primary" type="submit" disabled={savingPwd}>
+                  <button
+                    className="btn btn-primary"
+                    type="submit"
+                    disabled={savingPwd || captchaPending}
+                  >
                     {savingPwd ? s.accountChanging : s.accountChangePassword}
                   </button>
                 </form>
@@ -821,26 +884,44 @@ export default function AccountPage() {
                     <p className="settings-danger-title">{s.accountDeleteTitle}</p>
                     <p className="settings-hint">{s.accountDeleteDesc}</p>
                   </div>
-                  <div className="settings-field" style={{ marginTop: 16 }}>
-                    <label className="settings-label" htmlFor="s-delpwd">
-                      {s.accountDeletePasswordLabel}
-                    </label>
-                    <input
-                      id="s-delpwd"
-                      className="settings-input"
-                      type="password"
-                      value={deletePwd}
-                      onChange={(e) => setDeletePwd(e.target.value)}
-                      placeholder={s.accountCurrentPasswordPlaceholder}
-                      autoComplete="current-password"
-                    />
-                  </div>
+                  {oauthOnly ? (
+                    <div className="settings-field" style={{ marginTop: 16 }}>
+                      <label className="settings-label" htmlFor="s-delconfirm">
+                        {deleteTypeLabel}
+                      </label>
+                      <input
+                        id="s-delconfirm"
+                        className="settings-input"
+                        type="text"
+                        value={deleteConfirmation}
+                        onChange={(e) => setDeleteConfirmation(e.target.value)}
+                        autoComplete="off"
+                      />
+                      <p className="settings-hint">{s.accountDeleteRecentLogin}</p>
+                    </div>
+                  ) : (
+                    <div className="settings-field" style={{ marginTop: 16 }}>
+                      <label className="settings-label" htmlFor="s-delpwd">
+                        {s.accountDeletePasswordLabel}
+                      </label>
+                      <input
+                        id="s-delpwd"
+                        className="settings-input"
+                        type="password"
+                        value={deletePwd}
+                        onChange={(e) => setDeletePwd(e.target.value)}
+                        placeholder={s.accountCurrentPasswordPlaceholder}
+                        autoComplete="current-password"
+                      />
+                      <TurnstileWidget onToken={setCaptchaToken} resetKey={captchaReset} />
+                    </div>
+                  )}
                   <button
                     className="btn btn-danger"
                     type="button"
                     onClick={handleDeleteAccount}
                     style={{ marginTop: 16 }}
-                    disabled={deletingAccount}
+                    disabled={deletingAccount || (!oauthOnly && captchaPending)}
                   >
                     {deletingAccount ? s.accountDeleting : s.accountDeleteBtn}
                   </button>

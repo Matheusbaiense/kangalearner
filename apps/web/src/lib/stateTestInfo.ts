@@ -305,6 +305,49 @@ export const STATE_TEST_INFO: StateTestInfo[] = [
     verifiedAt: "2026-08-16"
   },
   {
+    code: "TAS",
+    slug: "tas",
+    stateName: "Tasmania",
+    testName: "Driver Knowledge Test",
+    testAbbr: "DKT",
+    authority: "Department of State Growth (Service Tasmania)",
+    authorityAbbr: "Service TAS",
+    authorityUrl: "transport.tas.gov.au",
+    // null: os sites do governo de TAS recusam leitura automatica (403) e o teste
+    // antigo (35 questoes) ainda aparece ao lado do Plates Plus (30, 27 para passar).
+    examQuestions: null,
+    examPassMark: null,
+    metaTitle: "TAS Driver Knowledge Test Practice, Free",
+    descriptionTail: "Prepare for the official Driver Knowledge Test at Service Tasmania.",
+    faq: [
+      {
+        q: {
+          en: "How many questions are in the TAS test, and what is the pass mark?",
+          pt: "Quantas questões tem o teste de TAS e qual é a nota de corte?",
+          es: "¿Cuántas preguntas tiene el examen de TAS y cuál es el puntaje mínimo?"
+        },
+        a: {
+          en: "Check the current format before you sit it: the official Plates Plus site (platesplus.tas.gov.au) and Service Tasmania publish the number of questions and the pass mark.",
+          pt: "Confira o formato atual antes de fazer: o site oficial Plates Plus (platesplus.tas.gov.au) e o Service Tasmania publicam o número de questões e a nota de corte.",
+          es: "Consulta el formato vigente antes de rendirlo: el sitio oficial Plates Plus (platesplus.tas.gov.au) y Service Tasmania publican el número de preguntas y el puntaje mínimo."
+        }
+      },
+      {
+        q: {
+          en: "Where do I sit the real DKT?",
+          pt: "Onde faço o DKT real?",
+          es: "¿Dónde rindo el DKT real?"
+        },
+        a: {
+          en: "At a Service Tasmania shop. The Plates Plus site (platesplus.tas.gov.au) covers the full licensing pathway.",
+          pt: "Em uma loja Service Tasmania. O site Plates Plus (platesplus.tas.gov.au) cobre o caminho completo da habilitação.",
+          es: "En una tienda Service Tasmania. El sitio Plates Plus (platesplus.tas.gov.au) cubre toda la ruta de la licencia."
+        }
+      }
+    ],
+    verifiedAt: "2026-12-28"
+  },
+  {
     code: "ACT",
     slug: "act",
     stateName: "Australian Capital Territory",
@@ -426,9 +469,6 @@ export const STATE_TEST_INFO: StateTestInfo[] = [
     verifiedAt: "2026-08-16"
   }
 ];
-
-// ponytail: TAS fica fora desta leva, o banco tem 0 perguntas de carro (16 moto).
-// Adicionar aqui quando o banco TAS de carro existir.
 
 export function findStateBySlug(slug: string): StateTestInfo | undefined {
   return STATE_TEST_INFO.find((s) => s.slug === slug);

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { SK } from "@/lib/storageKeys";
 import { useLang } from "@/contexts/LangContext";
@@ -8,7 +8,7 @@ import { getUiLang } from "@/lib/i18n";
 import { AU_STATE_OPTIONS, LIVE_STATE_CODES, stateHasMotorcycleLicence } from "@kanga/core";
 import { PERSONAS, PERSONA_LABEL, persistPersona, type Persona } from "@/lib/persona";
 import { persistLicenceType, type LicenceType } from "@/lib/licenceType";
-import { persistStoredState } from "@/lib/stateSelection";
+import { persistStoredState, readStoredState, STATE_CHANGED_EVENT } from "@/lib/stateSelection";
 
 const KEY = "kl-onboarding-v1";
 
@@ -51,6 +51,12 @@ const GO_LABEL: Record<string, string> = {
   "es-en": "Guardar y empezar"
 };
 
+const PICK_STATE_LABEL: Record<UiLang, string> = {
+  en: "Choose your state",
+  pt: "Escolha seu estado",
+  es: "Elige tu estado"
+};
+
 const VEHICLE_LABEL: Record<string, { car: string; moto: string }> = {
   en: { car: "Car", moto: "Motorcycle" },
   pt: { car: "Carro", moto: "Moto" },
@@ -63,7 +69,7 @@ export function Onboarding() {
   const pathname = usePathname();
   const { setLang: applyLang } = useLang();
   const [visible, setVisible] = useState(false);
-  const [state, setState] = useState("WA");
+  const [state, setState] = useState<string | null>(null);
   const [lang, setLang] = useState<Lang>("en");
   const [persona, setPersona] = useState<Persona | null>(null);
   const [licenceType, setLicenceType] = useState<LicenceType>("car");
@@ -71,10 +77,17 @@ export function Onboarding() {
   const isAuthRoute = SUPPRESS_PATHS.some((p) => pathname.startsWith(p));
   const uiLang: UiLang = getUiLang(lang);
 
-  function chooseState(code: string) {
+  const chooseState = useCallback((code: string) => {
     setState(code);
-    if (licenceType === "motorcycle" && !stateHasMotorcycleLicence(code)) setLicenceType("car");
-  }
+    if (!stateHasMotorcycleLicence(code)) setLicenceType("car");
+  }, []);
+
+  // A state picked elsewhere (nav, state page CTA) while the banner is open counts as the choice.
+  useEffect(() => {
+    const sync = () => chooseState(readStoredState());
+    window.addEventListener(STATE_CHANGED_EVENT, sync);
+    return () => window.removeEventListener(STATE_CHANGED_EVENT, sync);
+  }, [chooseState]);
 
   useEffect(() => {
     if (isAuthRoute) return;
@@ -85,6 +98,7 @@ export function Onboarding() {
   }, [isAuthRoute]);
 
   function done() {
+    if (!state) return;
     localStorage.setItem(KEY, "1");
     persistStoredState(state);
     localStorage.setItem(SK.lang, lang);
@@ -153,7 +167,7 @@ export function Onboarding() {
 
           <div className="ob-option-row">
             {(["car", "motorcycle"] as const)
-              .filter((v) => v === "car" || stateHasMotorcycleLicence(state))
+              .filter((v) => v === "car" || !state || stateHasMotorcycleLicence(state))
               .map((v) => (
                 <button
                   key={v}
@@ -171,10 +185,11 @@ export function Onboarding() {
           <button
             className="btn-auth-primary ob-banner-cta"
             onClick={done}
+            disabled={!state}
             type="button"
             style={{ height: "32px", fontSize: "0.8rem", padding: "0 14px", marginTop: 0 }}
           >
-            {GO_LABEL[lang] ?? "Let's go!"}
+            {state ? (GO_LABEL[lang] ?? "Let's go!") : PICK_STATE_LABEL[uiLang]}
           </button>
         </div>
       </div>

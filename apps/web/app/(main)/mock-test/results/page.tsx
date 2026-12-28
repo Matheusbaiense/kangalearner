@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { computeReadiness, WA_PASS_THRESHOLD } from "@kanga/core";
+import { computeReadiness, getMockFormat, getStateProfile, mockMinCorrect } from "@kanga/core";
 import { useQuestions } from "@/hooks/useQuestions";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { Icons } from "@/components/icons";
@@ -12,11 +12,14 @@ import { useLang } from "@/contexts/LangContext";
 import { AuthNudge } from "@/components/ui/AuthNudge";
 import { ReadinessCard } from "@/components/ReadinessCard";
 import { createClient } from "@/lib/supabase/client";
+import { recordMockAnswers } from "@/lib/localProgress";
+import { scheduleReview } from "@/lib/study/srs";
 import { SK } from "@/lib/storageKeys";
+import { syncGuestProgress } from "@/lib/syncGuestProgress";
 import { safeParseJson } from "@/lib/safeParseJson";
+import { track } from "@/lib/track";
 import { tx, type UiLang } from "@/lib/i18n";
 import type { MockConfig, MockSession } from "@/types/mock";
-import { recordAnswer, scheduleReview } from "@/lib/study/srs";
 import { awardXp, XP_PER_MOCK_PASS, XP_PER_MOCK_COMPLETE } from "@/lib/gamification/progress";
 
 type LocalAnswerRecord = Record<string, { chosen: string; correct: boolean }>;
@@ -28,9 +31,9 @@ const RESULT_MSG = {
     es: "¡Felicidades! Pasaste el simulacro."
   },
   fail: {
-    en: "Keep practising, you need 80% to pass. Review wrong answers below.",
-    pt: "Continue praticando, você precisa de 80% para passar. Revise as respostas erradas abaixo.",
-    es: "Sigue practicando, necesitas 80% para aprobar. Revisa las respuestas incorrectas abajo."
+    en: "Keep practising, you need {required} to pass. Review wrong answers below.",
+    pt: "Continue praticando, você precisa de {required} para passar. Revise as respostas erradas abaixo.",
+    es: "Sigue practicando, necesitas {required} para aprobar. Revisa las respuestas incorrectas abajo."
   }
 };
 
@@ -87,25 +90,24 @@ export default function MockTestResultsPage() {
     const total = rows.length;
     const score = rows.filter((r) => r.ok).length;
     const pct = total > 0 ? Math.round((score / total) * 100) : 0;
-    const pass = total > 0 ? score / total >= WA_PASS_THRESHOLD : false;
-    return { rows, total, score, pct, pass };
+    const format = getMockFormat(session.cfg.state, session.cfg.licenceType);
+    const required = mockMinCorrect(format, total);
+    const pass = total > 0 && score >= required;
+    return { rows, total, score, pct, pass, format, required };
   }, [session, QUESTIONS, questionsLoading]);
 
-  /* Award guest XP + append to the local mock history, once per completed
-     session (guarded by completedAtIso). The history feeds /today's readiness
+  /* Award guest XP + append to the local mock history + add the answers to the
+     practice progress, once per completed session (guarded by completedAtIso).
+     The history feeds /today's readiness
      for guests; signed-in users get the server-side version on the dashboard. */
   useEffect(() => {
-    if (!session?.completedAtIso || !scored) return;
+    // A missing question means the bank is still loading or is another state's (the
+    // hook starts on WA): scoring now would save 0/N and block the real run.
+    if (!session?.completedAtIso || !scored || scored.rows.some((r) => !r.q)) return;
     try {
       const KEY = "kl-mock-xp-awarded";
       if (localStorage.getItem(KEY) === session.completedAtIso) return;
       awardXp(scored.pass ? XP_PER_MOCK_PASS : XP_PER_MOCK_COMPLETE);
-      // Mock mistakes join the spaced-review queue. Skipped questions are
-      // scheduled too, without pretending the learner chose an answer.
-      for (const r of scored.rows) {
-        if (r.chosen) recordAnswer(r.qid, r.chosen, r.ok);
-        else scheduleReview(r.qid, false);
-      }
       const rawHistory = localStorage.getItem(SK.mockHistory);
       const history = safeParseJson<
         Array<{ score: number; total: number; state: string; at: string }>
@@ -121,6 +123,17 @@ export default function MockTestResultsPage() {
       ].slice(0, 10);
       localStorage.setItem(SK.mockHistory, JSON.stringify(next));
       localStorage.setItem(KEY, session.completedAtIso);
+      // Before recordMockAnswers: scheduling reads the previous answer.
+      for (const r of scored.rows) scheduleReview(r.qid, r.ok);
+      recordMockAnswers(
+        scored.rows.flatMap(({ qid, q, chosen, ok }) =>
+          q ? [{ qid, category: q.cat, chosen, correct: ok }] : []
+        ),
+        session.cfg.state,
+        session.completedAtIso
+      );
+      void syncGuestProgress();
+      track("mock_finished", { state: session.cfg.state, passed: scored.pass });
     } catch {}
   }, [session, scored]);
 
@@ -143,7 +156,9 @@ export default function MockTestResultsPage() {
           ? q.licenceType === "motorcycle"
           : q.licenceType !== "motorcycle")
     );
-    const byId = new Map(bank.map((q) => [q.id, q]));
+    // This mock is counted from scored.rows; its answers may already be in `local`.
+    const inMock = new Set(session.qids);
+    const byId = new Map(bank.filter((q) => !inMock.has(q.id)).map((q) => [q.id, q]));
     const catMap = new Map<string, { correct: number; total: number }>();
     const bump = (cat: string, ok: boolean) => {
       const entry = catMap.get(cat) ?? { correct: 0, total: 0 };
@@ -167,7 +182,8 @@ export default function MockTestResultsPage() {
       })),
       recentMocks: [{ score: scored.score, total: scored.total }],
       questionBankSize: bank.length,
-      answeredUnique
+      answeredUnique,
+      mockFormat: scored.format
     });
   }, [session, scored, QUESTIONS]);
 
@@ -191,6 +207,7 @@ export default function MockTestResultsPage() {
           score: scored.score,
           total: scored.total,
           mode: session.cfg.mode,
+          licenceType: session.cfg.licenceType,
           source: "web"
         }),
         signal: ctrl ? ctrl.signal : undefined
@@ -300,17 +317,23 @@ export default function MockTestResultsPage() {
               ) : (
                 <Icons.error width={18} height={18} aria-hidden style={{ color: "var(--red)" }} />
               )}
-              {scored.pass ? RESULT_MSG.pass[lang] : RESULT_MSG.fail[lang]}
+              {scored.pass
+                ? RESULT_MSG.pass[lang]
+                : RESULT_MSG.fail[lang].replace("{required}", `${scored.required}/${scored.total}`)}
             </p>
+            {session.cfg.licenceType !== "motorcycle" &&
+              getStateProfile(session.cfg.state).sectioned && (
+                <p className="mock-meta" style={{ fontSize: ".8rem", opacity: 0.8 }}>
+                  {s.learnSectionedNote}
+                </p>
+              )}
 
             <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
-              {scored.score < scored.total && (
-                <Link href="/study?mode=wrong" className="dash-cta">
-                  {STUDY_MISTAKES[lang]}
-                </Link>
-              )}
-              <Link href="/practice" className="btn btn-ghost-light">
-                {CONTINUE[lang]}
+              <Link
+                href={scored.score < scored.total ? "/study?mode=wrong" : "/practice"}
+                className="dash-cta"
+              >
+                {scored.score < scored.total ? STUDY_MISTAKES[lang] : CONTINUE[lang]}
               </Link>
               <Link href="/mock-test" className="btn btn-ghost-light">
                 {NEW_TEST[lang]}
@@ -333,7 +356,6 @@ export default function MockTestResultsPage() {
                 <div style={{ display: "grid", gap: 12 }}>
                   {scored.rows
                     .filter((r) => !r.ok)
-                    .slice(0, 10)
                     .map((r) => (
                       <div
                         key={r.qid}

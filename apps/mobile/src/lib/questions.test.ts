@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { WA_PASS_MIN_CORRECT, WA_TOTAL_QUESTIONS } from "@kanga/core";
+import {
+  AU_STATE_OPTIONS,
+  getMockFormat,
+  WA_PASS_MIN_CORRECT,
+  WA_TOTAL_QUESTIONS
+} from "@kanga/core";
 import { QUESTIONS } from "@kanga/core/data/questions";
 import {
   buildMockQuestionIds,
@@ -56,10 +61,10 @@ describe("scoreAnswers", () => {
   });
 });
 
-describe("buildMockQuestionIds (mock of 30)", () => {
-  it("returns 30 unique question ids for WA by default", () => {
-    const ids = buildMockQuestionIds("WA");
-    expect(ids.length).toBe(WA_TOTAL_QUESTIONS);
+describe("buildMockQuestionIds", () => {
+  it.each(AU_STATE_OPTIONS.map((s) => s.code))("builds a full %s mock without repeats", (state) => {
+    const ids = buildMockQuestionIds(state);
+    expect(ids.length).toBe(getMockFormat(state).questions);
     expect(new Set(ids).size).toBe(ids.length);
   });
 

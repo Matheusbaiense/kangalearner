@@ -1,7 +1,11 @@
 import { type NextRequest } from "next/server";
 import { apiError, apiOk } from "@/lib/api/envelope";
-import { deleteAccountWithReauth, type AccountDeleteStore } from "@/lib/auth/deleteAccount";
-import { parseReauthPassword } from "@/lib/auth/passwordReauth";
+import {
+  deleteAccountWithReauth,
+  sessionSignInTime,
+  type AccountDeleteStore
+} from "@/lib/auth/deleteAccount";
+import { parseCaptchaToken, parseReauthPassword } from "@/lib/auth/passwordReauth";
 import { log, logContext } from "@/lib/log";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createRouteHandlerClient } from "@/lib/supabase/routeClient";
@@ -93,8 +97,9 @@ function createAdminDeleteStore(request: NextRequest, userId: string): AccountDe
 }
 
 /**
- * Deletes the authenticated user's account after a password step-up:
- * 1. Reauth with the current password (body `{ password }`).
+ * Deletes the authenticated user's account after a step-up:
+ * 1. Reauth with the current password (body `{ password, captchaToken }`), or, for
+ *    users without a password, a recent sign-in plus `{ confirmation: "DELETE" }`.
  * 2. Soft-deletes the profile row (sets deleted_at, anonymises display name).
  * 3. Hard-deletes the auth.users record via the admin API.
  * On auth deletion failure, rolls back the soft-delete to keep account consistent.
@@ -125,16 +130,42 @@ export async function DELETE(request: NextRequest) {
     return apiError("invalid_json", 400);
   }
 
+  const { data: claims } = await supabase.auth.getClaims();
+
   const result = await deleteAccountWithReauth({
     userId: user.id,
     email: user.email,
     password: parseReauthPassword(body),
+    captchaToken: parseCaptchaToken(body),
+    identities: user.identities,
+    sessionSignedInAt: sessionSignInTime(claims?.claims.amr),
+    confirmation: (body as { confirmation?: unknown } | null)?.confirmation,
+    hasPassword: async () => {
+      const { data, error } = await supabaseAdmin.rpc("user_has_password", {
+        p_user_id: user.id
+      });
+      if (error || typeof data !== "boolean") {
+        log("error", "account.delete.password_lookup_failed", {
+          ...logContext(request, { userId: user.id, action: "password_lookup" }),
+          code: error?.code
+        });
+        return null;
+      }
+      return data;
+    },
     signInWithPassword: (creds) => supabase.auth.signInWithPassword(creds),
     store: createAdminDeleteStore(request, user.id)
   });
 
   if (!result.ok) {
-    if (result.code === "reauth_required") return apiError("reauth_required", 403);
+    if (result.code === "confirmation_required") return apiError(result.code, 400);
+    if (
+      result.code === "reauth_required" ||
+      result.code === "captcha_failed" ||
+      result.code === "recent_login_required"
+    ) {
+      return apiError(result.code, 403);
+    }
     if (result.code === "already_deleted") return apiError("already_deleted", 409);
     return apiError(result.code, 500);
   }

@@ -1,4 +1,5 @@
 import { loadQuestions } from "@/hooks/useQuestions";
+import { MAX_BULK_ATTEMPTS } from "./api/attemptValidation";
 
 const STORAGE_KEY = "kl-answered-by-state-v2";
 
@@ -10,6 +11,7 @@ export type BulkAttemptPayload = {
   is_correct: boolean;
   chosen: string | null;
   source: string;
+  answered_at?: string;
 };
 
 /** Build deduplicated attempt rows from the static-site localStorage blob. */
@@ -54,17 +56,18 @@ export async function buildAttemptsFromLocalStorage(): Promise<BulkAttemptPayloa
 }
 
 export async function postAttemptsBulk(attempts: BulkAttemptPayload[]): Promise<boolean> {
-  if (attempts.length === 0) return true;
   try {
-    const res = await fetch("/api/attempts/bulk", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ attempts }),
-      credentials: "include"
-    });
-    if (!res.ok) {
-      console.error("[migrate] bulk attempts failed:", res.status);
-      return false;
+    for (let i = 0; i < attempts.length; i += MAX_BULK_ATTEMPTS) {
+      const res = await fetch("/api/attempts/bulk", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ attempts: attempts.slice(i, i + MAX_BULK_ATTEMPTS) }),
+        credentials: "include"
+      });
+      if (!res.ok) {
+        console.error("[migrate] bulk attempts failed:", res.status);
+        return false;
+      }
     }
     return true;
   } catch (err) {
